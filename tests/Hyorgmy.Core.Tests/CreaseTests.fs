@@ -137,3 +137,33 @@ let ``All rigid Tessellation strategies produce deterministic 0-45-90 crease gra
         // Every retained rigid strategy uses strictly 0°/45°/90° integer box-pleat edges
         for KeyValue(e, _) in g1.Edges do
             Assert.True((tryOctant e.A e.B).IsSome, sprintf "Strategy %s emitted non-octant edge (%d,%d)->(%d,%d)" strat.Id e.A.X e.A.Y e.B.X e.B.Y)
+
+[<Theory>]
+[<InlineData(0.0)>]
+[<InlineData(0.1)>]
+[<InlineData(0.25)>]
+[<InlineData(0.45)>]
+[<InlineData(0.65)>]
+let ``Rigid diamond twist preserves all diamond, spoke, and diagonal lengths across motion`` (theta: float) =
+    let r0 = 2.0
+    let st = Fold.solveRigidDiamondTwist r0 theta
+    let (lDiam, lSpoke, lDiag) = st.EdgeLengths
+    let sqrt2 = System.Math.Sqrt(2.0)
+    let sqrt5 = System.Math.Sqrt(5.0)
+
+    Assert.Equal(8, st.Triangles.Length)
+    Assert.InRange(abs (lDiam - sqrt2), 0.0, 1e-9)
+    Assert.InRange(abs (lSpoke - 1.0), 0.0, 1e-9)
+    Assert.InRange(abs (lDiag - sqrt5), 0.0, 1e-9)
+
+    // Verify all 4 sides of the central diamond & all 4 outer triangles identically
+    let sub (a: Fold.Vec3) (b: Fold.Vec3) : Fold.Vec3 =
+        { X = a.X - b.X; Y = a.Y - b.Y; Z = a.Z - b.Z }
+    for k = 0 to 3 do
+        let dk = st.Diamond.[k]
+        let dn = st.Diamond.[(k + 1) % 4]
+        let ok = st.Outer.[k]
+        let on = st.Outer.[(k + 1) % 4]
+        Assert.InRange(abs (Fold.norm (sub dn dk) - sqrt2), 0.0, 1e-9)
+        Assert.InRange(abs (Fold.norm (sub ok dk) - 1.0), 0.0, 1e-9)
+        Assert.InRange(abs (Fold.norm (sub on dk) - sqrt5), 0.0, 1e-9)

@@ -176,3 +176,80 @@ module Fold =
             Vertices = centered
             Panels = panels
         }
+
+    /// <summary>Instantaneous state of a strictly rigid 1-DOF triangulated diamond twist cell.</summary>
+    type RigidDiamondTwistState = {
+        /// <summary>Twist angle in radians in [0, thetaMax] (negative rotation mapped as positive magnitude).</summary>
+        ThetaRad: float
+        /// <summary>Radial position of the 4 outer corner pins o0..o3 (shrinks symmetrically in X and Y).</summary>
+        OuterRadius: float
+        /// <summary>Vertical lift Z of the central rigid diamond.</summary>
+        LiftZ: float
+        /// <summary>4 corners of the central rigid 45° diamond (edge length = sqrt(2)).</summary>
+        Diamond: Vec3[]
+        /// <summary>4 outer corner pins moving radially inward along ±X and ±Y.</summary>
+        Outer: Vec3[]
+        /// <summary>8 surrounding rigid triangular facets (2 per diamond edge).</summary>
+        Triangles: (Vec3 * Vec3 * Vec3)[]
+        /// <summary>Verified edge lengths: (diamond = sqrt(2), spoke = r0 - 1, diag = sqrt(1 + r0^2)).</summary>
+        EdgeLengths: float * float * float
+    }
+
+    /// <summary>
+    /// Computes exact closed-form 1-DOF rigid-origami coordinates for a triangulated Hygrid diamond twist
+    /// centered at the origin with initial outer radius <paramref name="r0"/> (default <c>2.0</c>).
+    /// Preserves all three edge lengths (diamond, spoke, and diagonal) to machine precision.
+    /// </summary>
+    let solveRigidDiamondTwist (r0: float) (thetaRad: float) : RigidDiamondTwistState =
+        let rInit = max 1.1 r0
+        let ls2 = (rInit - 1.0) * (rInit - 1.0)
+        let ld2 = 1.0 + rInit * rInit
+        let diff = ld2 - ls2 // = 2 * rInit
+
+        // Sign convention: twist clockwise by theta magnitude in [0, ~0.77 rad]
+        let thMag = thetaRad |> max 0.0 |> min 0.785
+        let th = -thMag
+        let ct = cos th
+        let st = sin th
+        let r = diff / (2.0 * (ct - st))
+        let h2 = ls2 - (r - ct) * (r - ct) - st * st
+        let h = sqrt (max 0.0 h2)
+
+        let d0 = { X = -ct; Y = -st; Z = h }
+        let d1 = { X =  st; Y = -ct; Z = h }
+        let d2 = { X =  ct; Y =  st; Z = h }
+        let d3 = { X = -st; Y =  ct; Z = h }
+
+        let o0 = { X = -r; Y = 0.0; Z = 0.0 }
+        let o1 = { X = 0.0; Y = -r; Z = 0.0 }
+        let o2 = { X =  r; Y = 0.0; Z = 0.0 }
+        let o3 = { X = 0.0; Y =  r; Z = 0.0 }
+
+        let diamond = [| d0; d1; d2; d3 |]
+        let outer = [| o0; o1; o2; o3 |]
+
+        let tris =
+            [|
+                for k = 0 to 3 do
+                    let dk = diamond.[k]
+                    let dn = diamond.[(k + 1) % 4]
+                    let ok = outer.[k]
+                    let on = outer.[(k + 1) % 4]
+                    yield (dk, ok, on)
+                    yield (dk, on, dn)
+            |]
+
+        let sub a b = { X = a.X - b.X; Y = a.Y - b.Y; Z = a.Z - b.Z }
+        let lDiam = norm (sub d1 d0)
+        let lSpoke = norm (sub o0 d0)
+        let lDiag = norm (sub o1 d0)
+
+        {
+            ThetaRad = thMag
+            OuterRadius = r
+            LiftZ = h
+            Diamond = diamond
+            Outer = outer
+            Triangles = tris
+            EdgeLengths = (lDiam, lSpoke, lDiag)
+        }

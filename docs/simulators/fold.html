@@ -251,7 +251,8 @@
     </header>
 
     <div class="tabs" role="tablist">
-      <button class="mode-btn" data-mode="sheet" data-active="true">Rigid Sheet (Rows × Cols)</button>
+      <button class="mode-btn" data-mode="twist" data-active="true">Rigid Diamond Twist (X·Y·Z)</button>
+      <button class="mode-btn" data-mode="sheet" data-active="false">Rigid Sheet (Rows × Cols)</button>
       <button class="mode-btn" data-mode="cluster" data-active="false">3-Hexagon Hygrid Cluster</button>
       <button class="mode-btn" data-mode="vertex" data-active="false">Single Degree-4 Vertex</button>
     </div>
@@ -285,7 +286,7 @@
             </label>
           </div>
 
-          <div id="sheet-controls" style="display:flex; flex-direction:column; gap:10px;">
+          <div id="sheet-controls" style="display:none; flex-direction:column; gap:10px;">
             <label class="slider">
               <div class="row">
                 <span>Rows</span>
@@ -490,7 +491,42 @@
     return { panels, creases, lenB: len(u0), lenA: len(v0), sectors: [ang0, 180 - ang0, ang0, 180 - ang0], bounds: { x: totalX, y: totalY, z: totalZ } };
   }
 
+  function solveRigidDiamondTwist(r0, thetaMag) {
+    const ls2 = (r0 - 1) * (r0 - 1), ld2 = 1 + r0 * r0;
+    const thMag = Math.max(0, Math.min(0.74, thetaMag));
+    const th = -thMag, ct = Math.cos(th), st = Math.sin(th);
+    const r = (ld2 - ls2) / (2 * (ct - st));
+    const h2 = ls2 - (r - ct) * (r - ct) - st * st;
+    const h = Math.sqrt(Math.max(0, h2));
+
+    const d = [[-ct,-st,h], [st,-ct,h], [ct,st,h], [-st,ct,h]];
+    const o = [[-r,0,0], [0,-r,0], [r,0,0], [0,r,0]];
+
+    const panels = [];
+    const creases = [];
+    panels.push({ pts: d, n: [0,0,1], color: '--panel-3' });
+    for (let k = 0; k < 4; k++) {
+      const dk = d[k], dn = d[(k+1)%4], ok = o[k], on = o[(k+1)%4];
+      panels.push({ pts: [dk, ok, on], n: norm(cross(sub(ok,dk), sub(on,dk))), color: k%2===0 ? '--panel-1' : '--panel-2' });
+      panels.push({ pts: [dk, on, dn], n: norm(cross(sub(on,dk), sub(dn,dk))), color: '--panel-4' });
+      creases.push({ a: dk, b: dn, kind: 'M' });
+      creases.push({ a: dk, b: ok, kind: 'V' });
+      creases.push({ a: dk, b: on, kind: 'M' });
+    }
+    return {
+      panels, creases,
+      lDiam: len(sub(d[1], d[0])),
+      lSpoke: len(sub(o[0], d[0])),
+      lDiag: len(sub(o[1], d[0])),
+      bounds: { x: 2 * r, y: 2 * r, z: h },
+      thetaDeg: thMag * 180 / Math.PI,
+    };
+  }
+
   function buildScene(mode, st) {
+    if (mode === 'twist') {
+      return solveRigidDiamondTwist(2.0, state.progress * 0.72);
+    }
     if (mode === 'sheet') {
       return solveRigidSheet(state.rows, state.cols, state.progress * (Math.PI / 2));
     }
@@ -538,15 +574,15 @@
 
   // --- UI State (static by default — no auto-rotate or auto-play) ---
   const state = {
-    mode: 'sheet',
+    mode: 'twist',
     rows: 4,
     cols: 6,
-    progress: 0.50,
+    progress: 0.48,
     playing: false,
     dir: 1,
     showCreases: true,
     yaw: -0.62,
-    pitch: 0.58,
+    pitch: 0.56,
     zoom: 1.0,
     dragging: false,
     lastX: 0,
@@ -593,11 +629,26 @@
     // Update live telemetry
     const psiDeg = psi * 180 / Math.PI;
     document.getElementById('val-fold').textContent = `${Math.round(state.progress * 100)}%`;
-    document.getElementById('badge').textContent = state.mode === 'sheet'
-      ? `${state.rows}×${state.cols} rigid sheet · ${Math.round(state.progress * 100)}% folded`
-      : `ψ = ${psiDeg.toFixed(1)}° · ${Math.round(state.progress * 100)}% folded`;
+    document.getElementById('badge').textContent = state.mode === 'twist'
+      ? `Rigid twist θ = −${scene.thetaDeg.toFixed(1)}° · 0.0000% stretch`
+      : state.mode === 'sheet'
+        ? `${state.rows}×${state.cols} rigid sheet · ${Math.round(state.progress * 100)}% folded`
+        : `ψ = ${psiDeg.toFixed(1)}° · ${Math.round(state.progress * 100)}% folded`;
 
-    if (state.mode === 'sheet') {
+    if (state.mode === 'twist') {
+      document.getElementById('k-1').textContent = 'Diamond |d| (√2)';
+      document.getElementById('k-2').textContent = 'Spoke |s| (1.0)';
+      document.getElementById('st-f1').textContent = scene.lDiam.toFixed(4);
+      document.getElementById('st-f3').textContent = scene.lSpoke.toFixed(4);
+      document.getElementById('st-s1').textContent = `${scene.lDiag.toFixed(4)}`;
+      document.getElementById('st-s2').textContent = '90.00°';
+      document.getElementById('st-s3').textContent = '90.00°';
+      document.getElementById('st-s4').textContent = `${scene.lDiag.toFixed(4)}`;
+      document.getElementById('bounds-box').style.display = 'flex';
+      document.getElementById('bx-x').textContent = scene.bounds.x.toFixed(2);
+      document.getElementById('bx-y').textContent = scene.bounds.y.toFixed(2);
+      document.getElementById('bx-z').textContent = scene.bounds.z.toFixed(2);
+    } else if (state.mode === 'sheet') {
       document.getElementById('k-1').textContent = 'Edge |b| (straight)';
       document.getElementById('k-2').textContent = 'Edge |a| (45° diag)';
       document.getElementById('st-f1').textContent = scene.lenB.toFixed(4);
@@ -622,7 +673,7 @@
       document.getElementById('st-s4').textContent = `${st.sectors[3].toFixed(2)}°`;
     }
 
-    const camDist = state.mode === 'sheet' ? Math.max(11, Math.max(state.rows, state.cols) * 2.1) : 11;
+    const camDist = state.mode === 'twist' ? 8.8 : (state.mode === 'sheet' ? Math.max(11, Math.max(state.rows, state.cols) * 2.1) : 11);
     const fov = (state.mode === 'sheet' ? 680 : 660) * state.zoom;
     const cx = w / 2, cy = h / 2;
 
