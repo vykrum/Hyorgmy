@@ -13,5 +13,6 @@
     <Compile Include="Kawasaki.fs" />
     <Compile Include="Tessellation.fs" />
     <Compile Include="Fold.fs" />
+    <Compile Include="Fcc.fs" />
   </ItemGroup>
 </Project>

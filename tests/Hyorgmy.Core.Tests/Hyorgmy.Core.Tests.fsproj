@@ -16,5 +16,6 @@
 
   <ItemGroup>
     <Compile Include="CreaseTests.fs" />
+    <Compile Include="FccTests.fs" />
   </ItemGroup>
 </Project>
