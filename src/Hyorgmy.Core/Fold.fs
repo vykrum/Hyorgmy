@@ -94,3 +94,85 @@ module Fold =
             angleDeg state.E3 state.E4
             angleDeg state.E4 state.E1
         |]
+
+    /// <summary>A single rigid planar parallelogram panel in a continuous Miura-style Hygrid sheet.</summary>
+    type RigidPanel = {
+        Row: int
+        Col: int
+        P0: Vec3
+        P1: Vec3
+        P2: Vec3
+        P3: Vec3
+    }
+
+    /// <summary>Continuous multi-row × multi-column rigid-origami sheet using exact Hygrid 45°/135° panel angles.</summary>
+    type RigidSheetState = {
+        Rows: int
+        Cols: int
+        ThetaRad: float
+        /// <summary>Shared vertex grid of size (Rows + 1) × (Cols + 1).</summary>
+        Vertices: Vec3[][]
+        Panels: RigidPanel[]
+    }
+
+    /// <summary>
+    /// Computes exact 1-DOF rigid-origami coordinates for a continuous <paramref name="rows"/> × <paramref name="cols"/>
+    /// Hygrid sheet with straight edge length <c>b = 1</c>, diagonal edge length <c>a = sqrt(2)</c>,
+    /// and exact interior panel angles <c>45° / 135°</c>.
+    /// </summary>
+    let solveRigidSheet (rows: int) (cols: int) (thetaRad: float) : RigidSheetState =
+        let rCount = max 1 rows
+        let cCount = max 1 cols
+        let th = thetaRad |> max 0.0 |> min (Math.PI / 2.0 - 1e-6)
+        let a = Math.Sqrt(2.0)
+        let b = 1.0
+        let sa = Math.Sqrt(2.0) / 2.0
+        let ca = Math.Sqrt(2.0) / 2.0
+
+        let sinPsi = sin th * sa
+        let cosPsi = sqrt (max 0.0 (1.0 - sinPsi * sinPsi))
+        let dx = b * cosPsi
+        let dz = b * sinPsi
+
+        let vx = a * ca / max 1e-12 cosPsi
+        let vy = sqrt (max 0.0 (a * a - vx * vx))
+
+        // Build shared vertex grid P[r][c]
+        let verts =
+            Array.init (rCount + 1) (fun r ->
+                let xZig = if r % 2 = 0 then 0.0 else vx
+                let y = float r * vy
+                Array.init (cCount + 1) (fun c ->
+                    let x = float c * dx + xZig
+                    let z = if c % 2 = 0 then 0.0 else dz
+                    { X = x; Y = y; Z = z }))
+
+        // Center sheet at origin
+        let cx = (float cCount * dx + vx) * 0.5
+        let cy = (float rCount * vy) * 0.5
+        let cz = dz * 0.5
+        let centered =
+            verts
+            |> Array.map (Array.map (fun p -> { X = p.X - cx; Y = p.Y - cy; Z = p.Z - cz }))
+
+        let panels =
+            [|
+                for r = 0 to rCount - 1 do
+                    for c = 0 to cCount - 1 do
+                        yield {
+                            Row = r
+                            Col = c
+                            P0 = centered.[r].[c]
+                            P1 = centered.[r].[c + 1]
+                            P2 = centered.[r + 1].[c + 1]
+                            P3 = centered.[r + 1].[c]
+                        }
+            |]
+
+        {
+            Rows = rCount
+            Cols = cCount
+            ThetaRad = th
+            Vertices = centered
+            Panels = panels
+        }

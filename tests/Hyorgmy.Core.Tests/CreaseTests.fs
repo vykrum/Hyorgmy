@@ -90,3 +90,30 @@ let ``Degree-4 vertex endpoints match flat sheet and fully folded state`` () =
     let folded = Fold.solveDegree4Vertex (System.Math.PI / 2.0)
     Assert.InRange(abs (folded.Fold1Deg - 180.0), 0.0, 1e-9)
     Assert.InRange(abs (folded.E3.Z + 1.0), 0.0, 1e-9)
+
+[<Theory>]
+[<InlineData(0.0)>]
+[<InlineData(0.25)>]
+[<InlineData(0.5)>]
+[<InlineData(0.85)>]
+let ``Multi-row multi-column rigid Hygrid sheet preserves all edge lengths and angles`` (t: float) =
+    let th = t * (System.Math.PI / 2.0)
+    let sheet = Fold.solveRigidSheet 4 6 th
+    let sub (a: Fold.Vec3) (b: Fold.Vec3) : Fold.Vec3 =
+        { X = a.X - b.X; Y = a.Y - b.Y; Z = a.Z - b.Z }
+
+    Assert.Equal(24, sheet.Panels.Length)
+    let sqrt2 = System.Math.Sqrt(2.0)
+
+    for p in sheet.Panels do
+        let u = sub p.P1 p.P0
+        let v = sub p.P3 p.P0
+        // Every straight edge stays length 1.0, every diagonal stays length sqrt(2)
+        Assert.InRange(abs (Fold.norm u - 1.0), 0.0, 1e-9)
+        Assert.InRange(abs (Fold.norm v - sqrt2), 0.0, 1e-9)
+        Assert.InRange(abs (Fold.norm (sub p.P2 p.P3) - 1.0), 0.0, 1e-9)
+        Assert.InRange(abs (Fold.norm (sub p.P2 p.P1) - sqrt2), 0.0, 1e-9)
+        // Panel interior angle is strictly 45° or 135°
+        let ang = Fold.angleDeg u v
+        let err = min (abs (ang - 45.0)) (abs (ang - 135.0))
+        Assert.InRange(err, 0.0, 1e-9)
