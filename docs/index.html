@@ -444,10 +444,43 @@
       function build3D(id, t) {
         const faces = [];
         const lines = [];
-        if (id === 'bisected' || id === 'miura-herringbone') {
-          // Exact continuous multi-row × multi-column rigid Hygrid sheet (zero gaps, zero stretching!)
-          const rows = id === 'bisected' ? 4 : 5;
-          const cols = id === 'bisected' ? 6 : 7;
+        if (id === 'bisected') {
+          // True Bisected Hygrid sheet: every hexagon splits into 2 trapezoids along its horizontal bisector.
+          // Folding alternately along the horizontal rows (±psi) creates a wide architectural trapezoid accordion!
+          const s = 0.30;
+          const psi = t * (Math.PI * 0.42);
+          const cosP = Math.cos(psi), sinP = Math.sin(psi);
+          // Map y linearly onto alternating pleated accordion (exact rigid edge lengths!)
+          const yFold = y => {
+            const k = Math.floor(y);
+            const frac = y - k;
+            const yBase = k * cosP;
+            const even = Math.abs(k) % 2 === 0;
+            return yBase + frac * cosP;
+          };
+          const zFold = y => {
+            const k = Math.floor(y);
+            const frac = y - k;
+            const even = Math.abs(k) % 2 === 0;
+            return (even ? frac : (1 - frac)) * sinP;
+          };
+          const mapPt = (x2, y2) => {
+            const y1 = y2 * 0.5; // 1x unit height rows
+            return [x2 * s, (yFold(y1) - 0.5) * 0.62, (zFold(y1) - 0.5 * sinP) * 0.95];
+          };
+          cells.forEach(([hx, hy]) => {
+            const p = hexVerts2x(hx, hy);
+            const topTrap = [p[0], p[1], p[2], p[3]].map(([x,y]) => mapPt(x, y));
+            const botTrap = [p[0], p[3], p[4], p[5]].map(([x,y]) => mapPt(x, y));
+            faces.push({ pts: topTrap, col: [59,130,246] });
+            faces.push({ pts: botTrap, col: [167,139,250] });
+            // Horizontal valley bisector + mountain top/bottom ridges
+            lines.push({ a: mapPt(p[0][0], p[0][1]), b: mapPt(p[3][0], p[3][1]), k: 'V' });
+            lines.push({ a: mapPt(p[1][0], p[1][1]), b: mapPt(p[2][0], p[2][1]), k: 'M' });
+          });
+        } else if (id === 'miura-herringbone') {
+          // True continuous 5×7 biaxially collapsing Miura-ori parallelogram sheet (Fold.solveRigidSheet)
+          const rows = 5, cols = 7;
           const th = t * (Math.PI / 2 - 1e-3);
           const a = Math.SQRT2, b = 1.0, sa = Math.SQRT2/2, ca = Math.SQRT2/2;
           const sinP = Math.sin(th) * sa, cosP = Math.sqrt(Math.max(0, 1 - sinP*sinP));
@@ -458,16 +491,11 @@
             c*dx + (r%2===0 ? 0 : vx) - cx, r*vy - cy, (c%2===0 ? 0 : dz) - cz
           ]));
           for (let r=0; r<rows; r++) for (let c=0; c<cols; c++) {
-            const alt = id === 'bisected'
-              ? (r % 2 === 0 ? [59,130,246] : [167,139,250])
-              : ((r + c) % 2 === 0 ? [59,130,246] : [16,185,129]);
-            faces.push({ pts: [V[r][c], V[r][c+1], V[r+1][c+1], V[r+1][c]], col: alt });
+            faces.push({ pts: [V[r][c], V[r][c+1], V[r+1][c+1], V[r+1][c]], col: (r + c) % 2 === 0 ? [59,130,246] : [16,185,129] });
           }
-          // Horizontal shared ridges
           for (let r=1; r<rows; r++) for (let c=0; c<cols; c++) {
-            lines.push({ a:V[r][c], b:V[r][c+1], k: (id === 'bisected' ? (r%2===0?'V':'M') : (c%2===0?'M':'V')) });
+            lines.push({ a:V[r][c], b:V[r][c+1], k: c%2===0?'M':'V' });
           }
-          // Slanted 45° shared creases
           for (let r=0; r<rows; r++) for (let c=1; c<cols; c++) {
             lines.push({ a:V[r][c], b:V[r+1][c], k: ((r+c)%2===0 ? 'M' : 'V') });
           }
