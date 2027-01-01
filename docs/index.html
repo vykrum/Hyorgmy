@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hyorgmy — Hygrid Rigid Origami Simulator</title>
+  <title>Hyorgmy Documentation — Hygrid Origami &amp; 3D Crystals</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -13,13 +13,8 @@
       --fg: #e8ecf2;
       --muted: #929cac;
       --primary: #38bdf8;
-      --mountain: #f43f5e;
-      --valley: #38bdf8;
       --ok: #34d399;
-      --panel-1: #3b82f6;
-      --panel-2: #10b981;
-      --panel-3: #f59e0b;
-      --panel-4: #a78bfa;
+      --warn: #fbbf24;
     }
     html.light {
       --bg: #f6f8fb;
@@ -29,9 +24,8 @@
       --fg: #111827;
       --muted: #5b6678;
       --primary: #0284c7;
-      --mountain: #e11d48;
-      --valley: #0284c7;
       --ok: #059669;
+      --warn: #d97706;
     }
     * { box-sizing: border-box; }
     body {
@@ -39,599 +33,131 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--fg);
-      line-height: 1.45;
+      line-height: 1.55;
     }
-    .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 18px 16px 32px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 28px 18px 56px; }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 10px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+      gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 24px;
     }
-    h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-    .sub {
-      margin: 2px 0 0;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .links {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      font-size: 0.82rem;
-    }
-    .links a {
-      color: var(--primary);
-      text-decoration: none;
-    }
-    .links a:hover { text-decoration: underline; }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.05em; }
+    .tagline { margin: 4px 0 0; color: var(--muted); font-size: 0.94rem; }
+    .nav { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
     button {
-      font: inherit;
-      font-size: 0.8rem;
-      padding: 6px 11px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--fg);
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
+      font: inherit; font-size: 0.8rem; padding: 5px 10px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer;
     }
     button:hover { border-color: var(--primary); }
-    button[data-active="true"] {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #0b1220;
-      font-weight: 600;
-    }
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-    @media (min-width: 860px) {
-      .grid { grid-template-columns: 2fr 1fr; }
+    h2 { font-size: 1.05rem; margin: 28px 0 12px; letter-spacing: 0.02em; }
+    .cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;
     }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; display: flex; flex-direction: column; gap: 8px;
+      transition: border-color 0.15s;
     }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 12px;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.78rem;
-      color: var(--muted);
+    .card:hover { border-color: var(--primary); }
+    .card h3 { margin: 0; font-size: 1rem; }
+    .card p { margin: 0; font-size: 0.86rem; color: var(--muted); flex: 1; }
+    .tag {
+      display: inline-block; width: fit-content; font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px;
+      border: 1px solid var(--border); color: var(--muted); background: var(--card-2);
     }
-    .canvas-box {
-      position: relative;
-      width: 100%;
-      height: 460px;
+    .tag.live { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+    .tag.note { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
+    .flow {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem; color: var(--fg); overflow-x: auto;
     }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-      touch-action: none;
+    table {
+      width: 100%; border-collapse: collapse; background: var(--card);
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.85rem;
     }
-    canvas:active { cursor: grabbing; }
-    .badge {
-      position: absolute;
-      left: 12px;
-      bottom: 12px;
-      padding: 5px 9px;
-      border-radius: 6px;
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
-      border: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.74rem;
-      pointer-events: none;
-    }
-    .side {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .section-title {
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin: 0 0 8px;
-    }
-    label.slider {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.82rem;
-    }
-    .row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-variant-numeric: tabular-nums;
-    }
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--primary);
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .stat {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 8px 10px;
-    }
-    .stat .k {
-      font-size: 0.7rem;
-      color: var(--muted);
-    }
-    .stat .v {
-      font-size: 0.96rem;
-      font-weight: 600;
-      margin-top: 2px;
-    }
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      padding-top: 6px;
-      border-top: 1px solid var(--border);
-    }
-    .swatch {
-      display: inline-block;
-      width: 14px;
-      height: 3px;
-      border-radius: 2px;
-      vertical-align: middle;
-      margin-right: 5px;
-    }
-    .ok { color: var(--ok); }
-    .formula {
-      font-size: 0.76rem;
-      color: var(--muted);
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 9px 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--card-2); }
+    tr:last-child td { border-bottom: none; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; color: var(--primary); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
-        <h1>HYORGMY · Rigid Origami Fold Simulator</h1>
-        <p class="sub">Closed-form 1-DOF kinematics for the bisected Hygrid vertex (<code>135° — 45° — 45° — 135°</code>)</p>
+        <h1>HYORGMY</h1>
+        <p class="tagline"><strong>Hy</strong>grid <strong>Or</strong>iga<strong>my</strong> — Living documentation, proofs, and interactive 3D simulators built on <code>Hywe.Core</code>.</p>
       </div>
-      <div class="links">
+      <div class="nav">
         <button id="btn-theme">Light Mode</button>
+        <a href="simulators/fold.html">Fold Simulator</a>
         <a href="https://github.com/vykrum/Hyorgmy" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/vykrum/Hywe" target="_blank" rel="noopener">Hywe</a>
       </div>
     </header>
 
-    <div class="tabs" role="tablist">
-      <button class="mode-btn" data-mode="cluster" data-active="true">3-Hexagon Hygrid Cluster</button>
-      <button class="mode-btn" data-mode="vertex" data-active="false">Single Degree-4 Vertex</button>
-      <button class="mode-btn" data-mode="strip" data-active="false">Pleated Hygrid Canopy</button>
+    <div class="flow">
+      Hywe.Core (Hygrid 2D Substrate)  ──►  Hyorgmy (Origami Proofs, Kinematics &amp; 3D Crystals)  ──►  Hywe.Core Upgrades  ──►  Hyblood (Annealing / M-V Search)
     </div>
 
-    <div class="grid">
-      <div class="card">
-        <div class="toolbar">
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button id="btn-play" data-active="true">Pause</button>
-            <button id="btn-reset">Reset Camera</button>
-            <button id="btn-creases" data-active="true">M / V Creases</button>
-          </div>
-          <span>Drag to orbit · Scroll to zoom</span>
-        </div>
-        <div class="canvas-box">
-          <canvas id="scene"></canvas>
-          <div id="badge" class="badge">ψ = 0.0° · 0% folded</div>
-        </div>
-      </div>
+    <h2>Interactive Simulators &amp; Research Notes</h2>
+    <div class="cards">
+      <a class="card" href="simulators/fold.html" style="color:inherit; text-decoration:none;">
+        <span class="tag live">Live 3D Simulator</span>
+        <h3>Rigid Origami Fold Simulator</h3>
+        <p>Closed-form 1-DOF motion matching <code>Hyorgmy.Core.Fold</code>. Orbit a 3-hexagon Hygrid cluster, a single degree-4 vertex, or a pleated canopy with live dihedral and rigid-angle checks.</p>
+        <span style="color:var(--primary); font-size:0.84rem; font-weight:600;">Launch simulator →</span>
+      </a>
 
-      <div class="card">
-        <div class="side">
-          <div>
-            <h2 class="section-title">Fold Control</h2>
-            <label class="slider">
-              <div class="row">
-                <span>Fold Progress (ψ: 0° → 90°)</span>
-                <span id="val-fold" class="mono">45%</span>
-              </div>
-              <input id="sl-fold" type="range" min="0" max="100" step="0.5" value="45" />
-            </label>
-          </div>
+      <a class="card" href="notes/vertex-proof.html" style="color:inherit; text-decoration:none;">
+        <span class="tag note">Interactive Proof</span>
+        <h3>Degree-4 Vertex Proof (135°–45°–45°–135°)</h3>
+        <p>Interactive SVG sketch of three meeting Hygrid hexagons showing the exact <code>135° / 90° / 135°</code> vertex, the <code>45° + 45°</code> bisector crease, Kawasaki's theorem, and Maekawa's <code>3M + 1V</code> rule.</p>
+        <span style="color:var(--primary); font-size:0.84rem; font-weight:600;">Open proof &amp; sketch →</span>
+      </a>
 
-          <div>
-            <h2 class="section-title">Dihedral Fold Angles</h2>
-            <div class="stats">
-              <div class="stat">
-                <div class="k">Mountain (E₁ / 0°)</div>
-                <div id="st-f1" class="v mono">0.0°</div>
-              </div>
-              <div class="stat">
-                <div class="k">Valley (E₃ / 180°)</div>
-                <div id="st-f3" class="v mono">0.0°</div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h2 class="section-title">Live Rigid-Panel Check</h2>
-            <div class="stats">
-              <div class="stat">
-                <div class="k">Sector 1 (E₁–E₂)</div>
-                <div id="st-s1" class="v mono ok">135.00°</div>
-              </div>
-              <div class="stat">
-                <div class="k">Sector 2 (E₂–E₃)</div>
-                <div id="st-s2" class="v mono ok">45.00°</div>
-              </div>
-              <div class="stat">
-                <div class="k">Sector 3 (E₃–E₄)</div>
-                <div id="st-s3" class="v mono ok">45.00°</div>
-              </div>
-              <div class="stat">
-                <div class="k">Sector 4 (E₄–E₁)</div>
-                <div id="st-s4" class="v mono ok">135.00°</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="formula">
-            δ = atan(sin ψ)<br/>
-            E₁ = ( 1, 0, 0 )<br/>
-            E₂ = (−√2/2,  √2/2·cos ψ, −√2/2·sin ψ)<br/>
-            E₃ = (−cos 2δ, 0, −sin 2δ)<br/>
-            E₄ = (−√2/2, −√2/2·cos ψ, −√2/2·sin ψ)
-          </div>
-
-          <div class="legend">
-            <span><span class="swatch" style="background:var(--mountain)"></span>Mountain (3)</span>
-            <span><span class="swatch" style="background:var(--valley)"></span>Valley bisector (1)</span>
-          </div>
-        </div>
-      </div>
+      <a class="card" href="notes/3d-crystals.html" style="color:inherit; text-decoration:none;">
+        <span class="tag note">Research Note</span>
+        <h3>3D Hygrid Crystal Studies</h3>
+        <p>Comparison of Coupled 2.5D Prism, Woven V/H Lattice, Staggered HCP-like, FCC Integer Crystal (<code>x+y+z ≡ 0 mod 2</code>), and why a naive 3-plane clip fails on irregular hexagons.</p>
+        <span style="color:var(--primary); font-size:0.84rem; font-weight:600;">Read crystal study →</span>
+      </a>
     </div>
+
+    <h2>Core F# Modules</h2>
+    <table>
+      <thead>
+        <tr><th>Module</th><th>Responsibility</th><th>Key Guarantee</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>Crease.fs</code></td><td>Integer <code>2x</code> crease graph (<code>M/V/U/B</code>) from <code>Hywe.Core</code> <code>Coxel</code>s</td><td>Strict <code>0° / 45° / 90°</code> octants</td></tr>
+        <tr><td><code>Kawasaki.fs</code></td><td>Exact integer-octant Kawasaki &amp; Maekawa vertex analysis</td><td>Zero floating-point drift</td></tr>
+        <tr><td><code>Tessellation.fs</code></td><td><code>bisectHexels</code> &amp; canonical <code>3M + 1V</code> fold assignment</td><td>Every interior vertex flat-foldable</td></tr>
+        <tr><td><code>Fold.fs</code></td><td>Closed-form 1-DOF rigid kinematics for degree-4 vertex</td><td>Sector error &lt; <code>1e-9°</code> across <code>ψ ∈ [0, π/2]</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2>Planned Additions</h2>
+    <table>
+      <thead>
+        <tr><th>Track</th><th>Goal</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Origami Kinematics</td><td>Closed-form vertex + 3-hex cluster + pleated strip simulator</td><td style="color:var(--ok);">Done</td></tr>
+        <tr><td>FCC 3D Substrate</td><td><code>packXYZ</code> (21/21/21-bit <code>int64</code>), <code>Q24_3D</code> rotations, opposing-face shell dissolution</td><td style="color:var(--warn);">Next</td></tr>
+        <tr><td>Tessellation Library</td><td>Waterbomb / bird-foot, Miura-like herringbone strip, curved folded-plate vault</td><td style="color:var(--muted);">Planned</td></tr>
+        <tr><td>Hyblood Integration</td><td>Global <code>M/V</code> assignment &amp; foldability metrics via <code>PatchHandoff</code></td><td style="color:var(--muted);">Planned</td></tr>
+      </tbody>
+    </table>
   </div>
-
-<script>
-(() => {
-  const canvas = document.getElementById('scene');
-  const ctx = canvas.getContext('2d');
-
-  // --- Vector math (matches Hyorgmy.Core.Fold.fs exactly) ---
-  const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
-  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
-  const mul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
-  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
-  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-  const len = a => Math.hypot(a[0], a[1], a[2]);
-  const norm = a => { const l = len(a); return l < 1e-12 ? [0,0,0] : [a[0]/l, a[1]/l, a[2]/l]; };
-  const angleDeg = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(norm(a), norm(b))))) * 180 / Math.PI;
-
-  function solveDegree4Vertex(psi) {
-    const p = Math.max(0, Math.min(Math.PI / 2, psi));
-    const s2 = Math.SQRT2 / 2;
-    const sp = Math.sin(p), cp = Math.cos(p);
-    const delta = Math.atan(sp);
-    const e1 = [1, 0, 0];
-    const e2 = [-s2, s2 * cp, -s2 * sp];
-    const e3 = [-Math.cos(2 * delta), 0, -Math.sin(2 * delta)];
-    const e4 = [-s2, -s2 * cp, -s2 * sp];
-    const n12 = norm(cross(e1, e2));
-    const n41 = norm(cross(e4, e1));
-    const n23 = norm(cross(e2, e3));
-    const n34 = norm(cross(e3, e4));
-    return {
-      psi: p, e1, e2, e3, e4,
-      fold1Deg: angleDeg(n41, n12),
-      fold3Deg: angleDeg(n23, n34),
-      sectors: [angleDeg(e1, e2), angleDeg(e2, e3), angleDeg(e3, e4), angleDeg(e4, e1)],
-    };
-  }
-
-  // --- Map a flat 2D polygon rigidly into a folded panel basis (u, v) ---
-  function mapPanel(pts2d, origin, u, v) {
-    return pts2d.map(([x, y]) => add(origin, add(mul(u, x), mul(v, y))));
-  }
-
-  function buildScene(mode, st) {
-    const { e1, e2, e3, e4 } = st;
-    const panels = [];
-    const creases = [];
-
-    // Orthonormal bases for the 4 rigid sectors around P = (0,0,0)
-    const u12 = e1, n12 = norm(cross(e1, e2)), v12 = cross(n12, u12);
-    const u41 = e1, n41 = norm(cross(e4, e1)), v41 = cross(n41, u41);
-    const u23 = mul(e3, -1), n23 = norm(cross(e2, e3)), v23 = cross(n23, u23);
-    const u34 = mul(e3, -1), n34 = norm(cross(e3, e4)), v34 = cross(n34, u34);
-
-    if (mode === 'vertex') {
-      const r = 2.2;
-      panels.push({ pts: [[0,0,0], mul(e1,r), mul(e2,r)], n: n12, color: '--panel-2' });
-      panels.push({ pts: [[0,0,0], mul(e2,r), mul(e3,r)], n: n23, color: '--panel-1' });
-      panels.push({ pts: [[0,0,0], mul(e3,r), mul(e4,r)], n: n34, color: '--panel-4' });
-      panels.push({ pts: [[0,0,0], mul(e4,r), mul(e1,r)], n: n41, color: '--panel-3' });
-      creases.push({ a: [0,0,0], b: mul(e1,r), kind: 'M' });
-      creases.push({ a: [0,0,0], b: mul(e2,r), kind: 'M' });
-      creases.push({ a: [0,0,0], b: mul(e3,r), kind: 'V' });
-      creases.push({ a: [0,0,0], b: mul(e4,r), kind: 'M' });
-    } else if (mode === 'cluster') {
-      const o = [0, 0, 0];
-      // Exact canonical Hygrid hexagons meeting at P = (0, 0)
-      const hex2 = [[0,0],[1,0],[2,1],[1,2],[0,2],[-1,1]];
-      const hex3 = [[0,0],[-1,-1],[0,-2],[1,-2],[2,-1],[1,0]];
-      const h1Up = [[0,0],[-1,1],[-2,1],[-3,0]];
-      const h1Dn = [[0,0],[-3,0],[-2,-1],[-1,-1]];
-
-      panels.push({ pts: mapPanel(hex2, o, u12, v12), n: n12, color: '--panel-2' });
-      panels.push({ pts: mapPanel(hex3, o, u41, v41), n: n41, color: '--panel-3' });
-      panels.push({ pts: mapPanel(h1Up, o, u23, v23), n: n23, color: '--panel-1' });
-      panels.push({ pts: mapPanel(h1Dn, o, u34, v34), n: n34, color: '--panel-4' });
-
-      creases.push({ a: o, b: mul(e1, 1.0), kind: 'M' });
-      creases.push({ a: o, b: mul(e2, Math.SQRT2), kind: 'M' });
-      creases.push({ a: o, b: mul(e3, 3.0), kind: 'V' });
-      creases.push({ a: o, b: mul(e4, Math.SQRT2), kind: 'M' });
-    } else {
-      // Pleated Hygrid canopy strip: chain of coupled bisected cells along the E1-E3 axis
-      const bays = 3;
-      const dx = add(mul(e1, 1.0), mul(e3, -3.0)); // exact span across one bay
-      const shift0 = mul(dx, -(bays - 1) / 2);
-      for (let i = 0; i < bays; i++) {
-        const o = add(shift0, mul(dx, i));
-        const h1Up = [[0,0],[-1,1],[-2,1],[-3,0]];
-        const h1Dn = [[0,0],[-3,0],[-2,-1],[-1,-1]];
-        const hex2 = [[0,0],[1,0],[2,1],[1,2],[0,2],[-1,1]];
-        const hex3 = [[0,0],[-1,-1],[0,-2],[1,-2],[2,-1],[1,0]];
-
-        // Center each bay cleanly by alternating mirror parity? Keep coupled identical bays touching edge-to-edge!
-        panels.push({ pts: mapPanel(h1Up, o, u23, v23), n: n23, color: '--panel-1' });
-        panels.push({ pts: mapPanel(h1Dn, o, u34, v34), n: n34, color: '--panel-4' });
-        panels.push({ pts: mapPanel(hex2, o, u12, v12), n: n12, color: '--panel-2' });
-        panels.push({ pts: mapPanel(hex3, o, u41, v41), n: n41, color: '--panel-3' });
-
-        creases.push({ a: o, b: add(o, mul(e1, 1.0)), kind: 'M' });
-        creases.push({ a: o, b: add(o, mul(e2, Math.SQRT2)), kind: 'M' });
-        creases.push({ a: o, b: add(o, mul(e3, 3.0)), kind: 'V' });
-        creases.push({ a: o, b: add(o, mul(e4, Math.SQRT2)), kind: 'M' });
-      }
-    }
-
-    return { panels, creases };
-  }
-
-  // --- UI State ---
-  const state = {
-    mode: 'cluster',
-    progress: 0.45,
-    playing: true,
-    dir: 1,
-    showCreases: true,
-    yaw: -0.62,
-    pitch: 0.54,
-    zoom: 1.0,
-    dragging: false,
-    lastX: 0,
-    lastY: 0,
-  };
-
-  function getVar(name) {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  }
-  function hexToRgb(hex) {
-    const m = hex.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
-    if (!m) return [96, 165, 250];
-    return [parseInt(m[1],16), parseInt(m[2],16), parseInt(m[3],16)];
-  }
-
-  function resize() {
-    const r = canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.floor(r.width * dpr));
-    canvas.height = Math.max(1, Math.floor(r.height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function rotate(p) {
-    const [x, y, z] = p;
-    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
-    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
-    const x1 = x * cy - y * sy;
-    const y1 = x * sy + y * cy;
-    const y2 = y1 * cp - z * sp;
-    const z2 = y1 * sp + z * cp;
-    return [x1, y2, z2];
-  }
-
-  function draw() {
-    const r = canvas.parentElement.getBoundingClientRect();
-    const w = r.width, h = r.height;
-    ctx.clearRect(0, 0, w, h);
-
-    const psi = state.progress * (Math.PI / 2);
-    const st = solveDegree4Vertex(psi);
-    const scene = buildScene(state.mode, st);
-
-    // Update live telemetry
-    const psiDeg = psi * 180 / Math.PI;
-    document.getElementById('val-fold').textContent = `${Math.round(state.progress * 100)}%`;
-    document.getElementById('badge').textContent = `ψ = ${psiDeg.toFixed(1)}° · ${Math.round(state.progress * 100)}% folded`;
-    document.getElementById('st-f1').textContent = `${st.fold1Deg.toFixed(1)}°`;
-    document.getElementById('st-f3').textContent = `${st.fold3Deg.toFixed(1)}°`;
-    document.getElementById('st-s1').textContent = `${st.sectors[0].toFixed(2)}°`;
-    document.getElementById('st-s2').textContent = `${st.sectors[1].toFixed(2)}°`;
-    document.getElementById('st-s3').textContent = `${st.sectors[2].toFixed(2)}°`;
-    document.getElementById('st-s4').textContent = `${st.sectors[3].toFixed(2)}°`;
-
-    const camDist = state.mode === 'strip' ? 16 : 11;
-    const fov = (state.mode === 'strip' ? 620 : 660) * state.zoom;
-    const cx = w / 2, cy = h / 2 - 12;
-
-    const proj = p => {
-      const [rx, ry, rz] = rotate(p);
-      const d = camDist - ry;
-      const s = fov / Math.max(2.5, d);
-      return [cx + rx * s, cy - rz * s, d];
-    };
-
-    const light = norm([0.45, -0.5, 0.74]);
-    const isLight = document.documentElement.classList.contains('light');
-    const edgeColor = isLight ? 'rgba(15,23,42,0.55)' : 'rgba(226,232,240,0.45)';
-
-    const sorted = scene.panels.map(p => {
-      const pts = p.pts.map(proj);
-      const avgD = pts.reduce((s, q) => s + q[2], 0) / pts.length;
-      const rn = rotate(p.n);
-      const shade = Math.abs(rn[0]*light[0] + rn[1]*(-light[1]) + rn[2]*light[2]);
-      return { p, pts, avgD, shade };
-    }).sort((a, b) => b.avgD - a.avgD);
-
-    for (const item of sorted) {
-      const [rr, gg, bb] = hexToRgb(getVar(item.p.color));
-      const lit = 0.56 + item.shade * 0.48;
-      ctx.beginPath();
-      item.pts.forEach((q, i) => i === 0 ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]));
-      ctx.closePath();
-      ctx.fillStyle = `rgba(${Math.min(255,Math.round(rr*lit))},${Math.min(255,Math.round(gg*lit))},${Math.min(255,Math.round(bb*lit))},0.84)`;
-      ctx.fill();
-      ctx.strokeStyle = edgeColor;
-      ctx.lineWidth = 1.25;
-      ctx.stroke();
-    }
-
-    if (state.showCreases) {
-      const colM = getVar('--mountain');
-      const colV = getVar('--valley');
-      for (const c of scene.creases) {
-        const a = proj(c.a), b = proj(c.b);
-        ctx.beginPath();
-        ctx.moveTo(a[0], a[1]);
-        ctx.lineTo(b[0], b[1]);
-        ctx.strokeStyle = c.kind === 'V' ? colV : colM;
-        ctx.lineWidth = 3.0;
-        if (c.kind === 'V') ctx.setLineDash([7, 5]); else ctx.setLineDash([]);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-    }
-  }
-
-  // --- Loop ---
-  let last = 0;
-  function tick(ts) {
-    const dt = Math.min(0.05, (ts - last) / 1000 || 0);
-    last = ts;
-    if (state.playing) {
-      state.progress += dt * 0.24 * state.dir;
-      if (state.progress >= 0.98) { state.progress = 0.98; state.dir = -1; }
-      if (state.progress <= 0.0) { state.progress = 0.0; state.dir = 1; }
-      document.getElementById('sl-fold').value = (state.progress * 100).toFixed(1);
-    }
-    draw();
-    requestAnimationFrame(tick);
-  }
-
-  // --- Events ---
-  canvas.addEventListener('pointerdown', e => {
-    state.dragging = true; state.lastX = e.clientX; state.lastY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (!state.dragging) return;
-    state.yaw += (e.clientX - state.lastX) * 0.008;
-    state.pitch = Math.max(-1.5, Math.min(1.5, state.pitch + (e.clientY - state.lastY) * 0.008));
-    state.lastX = e.clientX; state.lastY = e.clientY;
-  });
-  canvas.addEventListener('pointerup', () => state.dragging = false);
-  canvas.addEventListener('pointercancel', () => state.dragging = false);
-  canvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    state.zoom = Math.max(0.55, Math.min(1.9, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
-  }, { passive: false });
-
-  document.getElementById('sl-fold').addEventListener('input', e => {
-    state.playing = false;
-    document.getElementById('btn-play').dataset.active = 'false';
-    document.getElementById('btn-play').textContent = 'Play';
-    state.progress = parseFloat(e.target.value) / 100;
-  });
-
-  document.getElementById('btn-play').addEventListener('click', e => {
-    state.playing = !state.playing;
-    e.currentTarget.dataset.active = String(state.playing);
-    e.currentTarget.textContent = state.playing ? 'Pause' : 'Play';
-  });
-
-  document.getElementById('btn-creases').addEventListener('click', e => {
-    state.showCreases = !state.showCreases;
-    e.currentTarget.dataset.active = String(state.showCreases);
-  });
-
-  document.getElementById('btn-reset').addEventListener('click', () => {
-    state.yaw = -0.62; state.pitch = 0.54; state.zoom = 1.0;
-  });
-
-  document.getElementById('btn-theme').addEventListener('click', e => {
-    const isLight = document.documentElement.classList.toggle('light');
-    e.currentTarget.textContent = isLight ? 'Dark Mode' : 'Light Mode';
-  });
-
-  document.querySelectorAll('.mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.mode-btn').forEach(b => b.dataset.active = 'false');
-      btn.dataset.active = 'true';
-      state.mode = btn.dataset.mode;
+  <script>
+    document.getElementById('btn-theme').addEventListener('click', e => {
+      const isLight = document.documentElement.classList.toggle('light');
+      e.currentTarget.textContent = isLight ? 'Dark Mode' : 'Light Mode';
     });
-  });
-
-  window.addEventListener('resize', resize);
-  resize();
-  requestAnimationFrame(tick);
-})();
-</script>
+  </script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 
 [![Language: F#](https://img.shields.io/badge/Language-F%23-30B0C7.svg)](https://fsharp.org/) [![Engine: Hywe.Core](https://img.shields.io/nuget/v/Hywe.Core.svg?label=Hywe.Core)](https://www.nuget.org/packages/Hywe.Core) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[Launch Live Fold Simulator](https://vykrum.github.io/Hyorgmy/)**
+**[Documentation Hub](https://vykrum.github.io/Hyorgmy/)** · **[Live Fold Simulator](https://vykrum.github.io/Hyorgmy/simulators/fold.html)** · **[Vertex Proof](https://vykrum.github.io/Hyorgmy/notes/vertex-proof.html)** · **[3D Crystal Studies](https://vykrum.github.io/Hyorgmy/notes/3d-crystals.html)**
 
 ---
 
@@ -32,10 +32,18 @@ Hyorgmy/
 │   └── Hyorgmy.Core/
 │       ├── Crease.fs        # Integer 0°/45°/90° crease graph (M/V/U/B) extracted from Hywe.Core Coxels
 │       ├── Kawasaki.fs      # Exact Kawasaki, Maekawa, and 90° bisection checks
-│       └── Tessellation.fs  # Bisected Hygrid crease-pattern generator & M/V assignment
+│       ├── Tessellation.fs  # Bisected Hygrid crease-pattern generator & M/V assignment
+│       └── Fold.fs          # Closed-form 1-DOF rigid-origami vertex kinematics
+├── docs/
+│   ├── index.html           # GitHub Pages documentation hub
+│   ├── simulators/
+│   │   └── fold.html        # Live 3D rigid-origami fold simulator
+│   └── notes/
+│       ├── vertex-proof.html
+│       └── 3d-crystals.html
 └── tests/
     └── Hyorgmy.Core.Tests/
-        └── CreaseTests.fs   # Angle-sum, Kawasaki, Maekawa, and Hywe.Core integration tests
+        └── CreaseTests.fs   # Angle-sum, Kawasaki, Maekawa, rigid-fold, and Hywe.Core tests
 ```
 
 ## Quick Start
