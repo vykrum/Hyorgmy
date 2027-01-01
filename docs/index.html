@@ -74,6 +74,40 @@
       padding: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.82rem; color: var(--fg); overflow-x: auto;
     }
+    .explorer {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden;
+    }
+    .explorer-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--border);
+    }
+    .pat-btn[data-active="true"] {
+      background: var(--primary); border-color: var(--primary); color: #0b1220; font-weight: 600;
+    }
+    .explorer-body {
+      display: grid; grid-template-columns: 1fr; gap: 0;
+    }
+    @media (min-width: 760px) {
+      .explorer-body { grid-template-columns: 1.55fr 1fr; }
+    }
+    .svg-pane {
+      padding: 10px; background: var(--card-2); display: flex; align-items: center; justify-content: center;
+    }
+    .meta-pane {
+      padding: 14px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px;
+    }
+    @media (min-width: 760px) {
+      .meta-pane { border-top: none; border-left: 1px solid var(--border); }
+    }
+    .stat-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .stat-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px;
+    }
+    .stat-k { font-size: 0.7rem; color: var(--muted); }
+    .stat-v { font-size: 1rem; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     table {
       width: 100%; border-collapse: collapse; background: var(--card);
       border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.85rem;
@@ -127,6 +161,44 @@
       </a>
     </div>
 
+    <h2>Tessellation Pattern Explorer (<code>Tessellation.fs</code>)</h2>
+    <div class="explorer">
+      <div class="explorer-bar">
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="pat-btn" data-pat="bisected" data-active="true">Bisected Hygrid</button>
+          <button class="pat-btn" data-pat="miura-herringbone" data-active="false">Miura-Herringbone</button>
+          <button class="pat-btn" data-pat="waterbomb" data-active="false">Waterbomb Radial</button>
+          <button class="pat-btn" data-pat="diamond-twist" data-active="false">Diamond Twist</button>
+        </div>
+        <span style="font-size:0.75rem; color:var(--muted); font-family:ui-monospace, monospace;">7-cell Horizontal Hygrid rosette</span>
+      </div>
+      <div class="explorer-body">
+        <div class="svg-pane">
+          <svg id="pat-svg" viewBox="-16 -12 32 24" style="width:100%; max-height:310px; display:block;" aria-label="Hygrid origami tessellation crease pattern"></svg>
+        </div>
+        <div class="meta-pane">
+          <div>
+            <h3 id="pat-name" style="margin:0 0 4px; font-size:1rem;">Bisected Hygrid</h3>
+            <p id="pat-desc" style="margin:0; font-size:0.84rem; color:var(--muted);"></p>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box"><div class="stat-k">Vertices</div><div id="ps-verts" class="stat-v">0</div></div>
+            <div class="stat-box"><div class="stat-k">Total Edges</div><div id="ps-edges" class="stat-v">0</div></div>
+            <div class="stat-box"><div class="stat-k">Mountain (M)</div><div id="ps-m" class="stat-v" style="color:#f43f5e;">0</div></div>
+            <div class="stat-box"><div class="stat-k">Valley (V)</div><div id="ps-v" class="stat-v" style="color:var(--primary);">0</div></div>
+          </div>
+          <div style="font-size:0.78rem; color:var(--muted); padding-top:4px; border-top:1px solid var(--border);">
+            <span id="ps-octant"></span>
+          </div>
+          <div style="display:flex; gap:12px; font-size:0.75rem; color:var(--muted); flex-wrap:wrap;">
+            <span><span style="display:inline-block;width:14px;height:2.5px;background:#f43f5e;vertical-align:middle;margin-right:4px;"></span>Mountain</span>
+            <span><span style="display:inline-block;width:14px;height:2.5px;border-top:2.5px dashed var(--primary);vertical-align:middle;margin-right:4px;"></span>Valley</span>
+            <span><span style="display:inline-block;width:14px;height:2.5px;background:var(--fg);vertical-align:middle;margin-right:4px;"></span>Boundary</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <h2>Core F# Modules</h2>
     <table>
       <thead>
@@ -135,7 +207,7 @@
       <tbody>
         <tr><td><code>Crease.fs</code></td><td>Integer <code>2x</code> crease graph (<code>M/V/U/B</code>) from <code>Hywe.Core</code> <code>Coxel</code>s</td><td>Strict <code>0° / 45° / 90°</code> octants</td></tr>
         <tr><td><code>Kawasaki.fs</code></td><td>Exact integer-octant Kawasaki &amp; Maekawa vertex analysis</td><td>Zero floating-point drift</td></tr>
-        <tr><td><code>Tessellation.fs</code></td><td><code>bisectHexels</code> &amp; canonical <code>3M + 1V</code> fold assignment</td><td>Every interior vertex flat-foldable</td></tr>
+        <tr><td><code>Tessellation.fs</code></td><td>Pluggable strategies: <code>bisected</code>, <code>miuraHerringbone</code>, <code>waterbomb</code>, <code>diamondTwist</code></td><td>100% deterministic M/V assignment</td></tr>
         <tr><td><code>Fold.fs</code></td><td>Closed-form 1-DOF rigid kinematics for degree-4 vertex</td><td>Sector error &lt; <code>1e-9°</code> across <code>ψ ∈ [0, π/2]</code></td></tr>
       </tbody>
     </table>
@@ -148,7 +220,7 @@
       <tbody>
         <tr><td>Origami Kinematics</td><td>Closed-form vertex + 3-hex cluster + pleated strip simulator</td><td style="color:var(--ok);">Done</td></tr>
         <tr><td>FCC 3D Substrate</td><td><code>packXYZ</code> (21/21/21-bit <code>int64</code>), <code>Q24_3D</code> rotations, opposing-face shell dissolution</td><td style="color:var(--warn);">Next</td></tr>
-        <tr><td>Tessellation Library</td><td>Waterbomb / bird-foot, Miura-like herringbone strip, curved folded-plate vault</td><td style="color:var(--muted);">Planned</td></tr>
+        <tr><td>Tessellation Library</td><td>Pluggable crease strategies: Bisected, Miura, Waterbomb, Diamond Twist</td><td style="color:var(--ok);">Done</td></tr>
         <tr><td>Hyblood Integration</td><td>Global <code>M/V</code> assignment &amp; foldability metrics via <code>PatchHandoff</code></td><td style="color:var(--muted);">Planned</td></tr>
       </tbody>
     </table>
@@ -158,6 +230,188 @@
       const isLight = document.documentElement.classList.toggle('light');
       e.currentTarget.textContent = isLight ? 'Dark Mode' : 'Light Mode';
     });
+
+    // --- Interactive Tessellation Pattern Explorer (mirrors Hyorgmy.Core.Tessellation.fs) ---
+    (() => {
+      const svg = document.getElementById('pat-svg');
+      const ns = 'http://www.w3.org/2000/svg';
+      // 7-cell Horizontal Hygrid rosette in 1x Hexel coordinates
+      const cells = [[0,0],[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]];
+
+      function hexVerts2x(hx, hy) {
+        const cx = 2 * hx, cy = 2 * hy;
+        return [[cx-3,cy],[cx-1,cy+2],[cx+1,cy+2],[cx+3,cy],[cx+1,cy-2],[cx-1,cy-2]];
+      }
+      function edgeKey(a, b) {
+        const p1 = `${a[0]},${a[1]}`, p2 = `${b[0]},${b[1]}`;
+        return p1 <= p2 ? `${p1}|${p2}` : `${p2}|${p1}`;
+      }
+      function octant(a, b) {
+        const dx = b[0]-a[0], dy = b[1]-a[1];
+        if (dx > 0 && dy === 0) return 0;
+        if (dx > 0 && dy > 0 && dx === dy) return 1;
+        if (dx === 0 && dy > 0) return 2;
+        if (dx < 0 && dy > 0 && -dx === dy) return 3;
+        if (dx < 0 && dy === 0) return 4;
+        if (dx < 0 && dy < 0 && dx === dy) return 5;
+        if (dx === 0 && dy < 0) return 6;
+        if (dx > 0 && dy < 0 && dx === -dy) return 7;
+        return null;
+      }
+      function buildBase() {
+        const counts = new Map();
+        const coords = new Map();
+        for (const [hx, hy] of cells) {
+          const p = hexVerts2x(hx, hy);
+          for (let i = 0; i < 6; i++) {
+            const a = p[i], b = p[(i+1)%6], k = edgeKey(a, b);
+            counts.set(k, (counts.get(k) || 0) + 1);
+            coords.set(k, [a, b]);
+          }
+        }
+        const edges = new Map();
+        for (const [k, c] of counts) {
+          const [a, b] = coords.get(k);
+          edges.set(k, { a, b, kind: c >= 2 ? 'U' : 'B' });
+        }
+        return edges;
+      }
+      function setE(edges, a, b, kind) {
+        edges.set(edgeKey(a, b), { a, b, kind });
+      }
+
+      const META = {
+        'bisected': {
+          name: 'Bisected Hygrid',
+          desc: 'Splits both 90° corners into 45° + 45° for exact Kawasaki/Maekawa flat-foldable degree-4 vertices (3M + 1V).',
+          oct: 'Box-pleat check: 100% pure 0° / 45° / 90° integer creases',
+          build() {
+            const e = buildBase();
+            for (const [hx, hy] of cells) {
+              const p = hexVerts2x(hx, hy);
+              setE(e, p[0], p[3], 'V');
+            }
+            for (const v of e.values()) if (v.kind === 'U') v.kind = 'M';
+            return e;
+          }
+        },
+        'miura-herringbone': {
+          name: 'Miura-Herringbone',
+          desc: 'Adds the two parallel interior creases across each cell’s flat edges for alternating M/V corrugation.',
+          oct: 'Box-pleat check: 100% pure 0° / 45° / 90° integer creases',
+          build() {
+            const e = buildBase();
+            for (const [hx, hy] of cells) {
+              const p = hexVerts2x(hx, hy);
+              setE(e, p[0], p[3], 'V');
+              setE(e, p[1], p[5], 'M');
+              setE(e, p[2], p[4], 'M');
+            }
+            for (const v of e.values()) {
+              if (v.kind !== 'U') continue;
+              const o = octant(v.a, v.b);
+              if (o === 0 || o === 2 || o === 4 || o === 6) v.kind = 'M';
+              else v.kind = (Math.abs((v.a[0]+v.a[1]+v.b[0]+v.b[1])/2) % 2 === 0) ? 'M' : 'V';
+            }
+            return e;
+          }
+        },
+        'waterbomb': {
+          name: 'Waterbomb Radial',
+          desc: 'Connects each cell center to all 6 perimeter vertices with alternating M/V spokes so cells pop into pyramids/bowls.',
+          oct: 'Note: radial spokes include off-octant angles (non-box-pleat)',
+          build() {
+            const e = buildBase();
+            for (const [hx, hy] of cells) {
+              const p = hexVerts2x(hx, hy);
+              const c = [2*hx, 2*hy];
+              p.forEach((v, i) => setE(e, c, v, i % 2 === 0 ? 'M' : 'V'));
+            }
+            for (const v of e.values()) if (v.kind === 'U') v.kind = 'V';
+            return e;
+          }
+        },
+        'diamond-twist': {
+          name: 'Diamond Twist',
+          desc: 'Inserts a centered 45° integer diamond inside every Hygrid hexagon with 0°/90° spokes (pure box-pleat angles).',
+          oct: 'Box-pleat check: 100% pure 0° / 45° / 90° integer creases',
+          build() {
+            const e = buildBase();
+            for (const [hx, hy] of cells) {
+              const p = hexVerts2x(hx, hy);
+              const cx = 2*hx, cy = 2*hy;
+              const dW=[cx-1,cy], dN=[cx,cy+1], dE=[cx+1,cy], dS=[cx,cy-1];
+              setE(e, dW, dN, 'M'); setE(e, dN, dE, 'M'); setE(e, dE, dS, 'M'); setE(e, dS, dW, 'M');
+              setE(e, dW, p[0], 'V'); setE(e, dE, p[3], 'V');
+              setE(e, dW, p[1], 'V'); setE(e, dW, p[5], 'V');
+              setE(e, dE, p[2], 'V'); setE(e, dE, p[4], 'V');
+              setE(e, dN, p[1], 'M'); setE(e, dN, p[2], 'M');
+              setE(e, dS, p[4], 'M'); setE(e, dS, p[5], 'M');
+            }
+            for (const v of e.values()) if (v.kind === 'U') v.kind = 'V';
+            return e;
+          }
+        }
+      };
+
+      function render(id) {
+        const m = META[id];
+        const edges = m.build();
+        svg.innerHTML = '';
+
+        // Subtle filled cells underneath
+        for (const [hx, hy] of cells) {
+          const poly = document.createElementNS(ns, 'polygon');
+          poly.setAttribute('points', hexVerts2x(hx, hy).map(p => `${p[0]},${-p[1]}`).join(' '));
+          poly.setAttribute('fill', 'var(--primary)');
+          poly.setAttribute('fill-opacity', '0.07');
+          svg.appendChild(poly);
+        }
+
+        const vSet = new Set();
+        let mCnt = 0, vCnt = 0;
+        for (const ed of edges.values()) {
+          vSet.add(`${ed.a[0]},${ed.a[1]}`);
+          vSet.add(`${ed.b[0]},${ed.b[1]}`);
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', ed.a[0]); line.setAttribute('y1', -ed.a[1]);
+          line.setAttribute('x2', ed.b[0]); line.setAttribute('y2', -ed.b[1]);
+          line.setAttribute('stroke-linecap', 'round');
+          if (ed.kind === 'M') {
+            mCnt++;
+            line.setAttribute('stroke', '#f43f5e');
+            line.setAttribute('stroke-width', '0.24');
+          } else if (ed.kind === 'V') {
+            vCnt++;
+            line.setAttribute('stroke', 'var(--primary)');
+            line.setAttribute('stroke-width', '0.24');
+            line.setAttribute('stroke-dasharray', '0.55 0.35');
+          } else {
+            line.setAttribute('stroke', 'var(--fg)');
+            line.setAttribute('stroke-width', '0.32');
+          }
+          svg.appendChild(line);
+        }
+
+        document.getElementById('pat-name').textContent = m.name;
+        document.getElementById('pat-desc').textContent = m.desc;
+        document.getElementById('ps-verts').textContent = vSet.size;
+        document.getElementById('ps-edges').textContent = edges.size;
+        document.getElementById('ps-m').textContent = mCnt;
+        document.getElementById('ps-v').textContent = vCnt;
+        document.getElementById('ps-octant').textContent = m.oct;
+      }
+
+      document.querySelectorAll('.pat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.pat-btn').forEach(b => b.dataset.active = 'false');
+          btn.dataset.active = 'true';
+          render(btn.dataset.pat);
+        });
+      });
+
+      render('bisected');
+    })();
   </script>
 </body>
 </html>
