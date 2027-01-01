@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hyorgmy — FCC 3D Crystal Explorer (Fcc.fs)</title>
+  <title>Hyorgmy — Hygrid 3D Explorer (Hygrid3D.fs)</title>
   <style>
     :root {
       --bg: #0f1115; --card: #161920; --card-2: #1c2029; --border: #2a303c;
       --fg: #e8ecf2; --muted: #929cac; --primary: #38bdf8; --ok: #34d399;
-      --c0: #3b82f6; --c1: #10b981; --c2: #f59e0b; --c3: #a78bfa;
     }
     html.light {
       --bg: #f6f8fb; --card: #ffffff; --card-2: #f1f5f9; --border: #dbe2ec;
@@ -75,8 +74,8 @@
   <div class="wrap">
     <header>
       <div>
-        <h1>HYORGMY · FCC 3D Crystal Explorer (<code>Fcc.fs</code>)</h1>
-        <p class="sub">Deterministic <code>Q24_3D</code> cluster growth, <code>packXYZ</code> parity (<code>x+y+z ≡ 0 mod 2</code>), and exact opposing-face rhombic shell dissolution</p>
+        <h1>HYORGMY · Hygrid 3D Explorer (<code>Hygrid3D.fs</code>)</h1>
+        <p class="sub">Exact <code>Hywe.Core.Hexel</code> coordinates &amp; <code>(0,1) (1,2) (2,2) (3,1) (2,0) (1,0)</code> profile across Z with <code>6 + 2</code> adjacency</p>
       </div>
       <div class="links">
         <a href="../index.html">← Docs</a>
@@ -93,34 +92,45 @@
             <span>Render:</span>
             <button class="render-btn" data-render="shell" data-active="true">Dissolved Shell</button>
             <button class="render-btn" data-render="cells" data-active="false">All Faces</button>
-            <button class="render-btn" data-render="graph" data-active="false">12-Nbr Graph</button>
+            <button class="render-btn" data-render="graph" data-active="false">6+2 Graph</button>
           </div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             <span>View:</span>
             <button class="view-btn" data-view="iso" data-active="true">3D</button>
             <button class="view-btn" data-view="plan" data-active="false">Plan [0,0,1]</button>
-            <button class="view-btn" data-view="hex" data-active="false">Hex [1,1,1]</button>
-            <button class="view-btn" data-view="side" data-active="false">Side [1,1,0]</button>
           </div>
         </div>
         <div class="canvas-box">
           <canvas id="scene"></canvas>
-          <div id="badge" class="badge">FCC · 24 cells · Q24_3D #0 · 0.0% gap</div>
+          <div id="badge" class="badge">Hygrid 3D · 24 cells · 0% dissolved</div>
         </div>
       </div>
 
       <div class="card">
         <div class="side">
           <div>
-            <h2 class="section-title">Growth Controls</h2>
-            <div style="display:flex; flex-direction:column; gap:11px;">
+            <h2 class="section-title">Orientation &amp; Growth Mode</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+              <button class="ori-btn" data-ori="H" data-active="true">Horizontal</button>
+              <button class="ori-btn" data-ori="V" data-active="false">Vertical</button>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="vmode-btn" data-vmode="planar" data-active="false">PlanarFirst</button>
+              <button class="vmode-btn" data-vmode="balanced" data-active="true">Balanced</button>
+              <button class="vmode-btn" data-vmode="up" data-active="false">UpFirst</button>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="section-title">Parameters</h2>
+            <div style="display:flex; flex-direction:column; gap:10px;">
               <label class="slider">
                 <div class="row"><span>Cluster Cells</span><span id="val-count" class="mono">24</span></div>
                 <input id="sl-count" type="range" min="1" max="64" step="1" value="24" />
               </label>
               <label class="slider">
-                <div class="row"><span>Q24_3D Operator</span><span id="val-op" class="mono">0</span></div>
-                <input id="sl-op" type="range" min="0" max="23" step="1" value="0" />
+                <div class="row"><span>Max Z Levels</span><span id="val-maxz" class="mono">4</span></div>
+                <input id="sl-maxz" type="range" min="1" max="6" step="1" value="4" />
               </label>
             </div>
           </div>
@@ -128,23 +138,23 @@
           <div>
             <h2 class="section-title">Shell Dissolution Telemetry</h2>
             <div class="stats">
-              <div class="stat"><div class="k">Raw Faces (12/cell)</div><div id="st-raw" class="v mono">288</div></div>
+              <div class="stat"><div class="k">Raw Faces (8/cell)</div><div id="st-raw" class="v mono">0</div></div>
               <div class="stat"><div class="k">Shell Faces (Outer)</div><div id="st-shell" class="v mono">0</div></div>
               <div class="stat"><div class="k">Dissolved</div><div id="st-red" class="v mono" style="color:var(--ok);">0%</div></div>
-              <div class="stat"><div class="k">Coordination</div><div class="v mono">12 iso</div></div>
+              <div class="stat"><div class="k">Neighbors</div><div class="v mono">6 + 2</div></div>
             </div>
             <div class="bar" style="margin-top:9px;"><div id="st-bar" style="width:0%;"></div></div>
           </div>
 
           <div class="formula">
-            Parity: (x + y + z) % 2 === 0<br/>
+            Parity: exact Hexel.hxlVld per Z slice<br/>
             Key: 21/21/21-bit signed int64<br/>
-            Dual: Rhombic dodecahedron (14v, 12f)<br/>
-            Symmetry: 24 proper rotations (group O)
+            Profile: (0,1)(1,2)(2,2)(3,1)(2,0)(1,0)<br/>
+            Adjacency: 6 planar + (0,0,±1)
           </div>
 
           <div style="font-size:0.78rem; color:var(--muted);">
-            Drag to orbit · Scroll to zoom · Static camera (no auto-rotate). Try <strong>Hex [1,1,1]</strong> for FCC's regular-hex projection and <strong>Plan [0,0,1]</strong> for the 45° diamond grid.
+            Click <strong>Plan [0,0,1]</strong> to verify the exact canonical Hygrid footprint with zero distortion. Static camera (no auto-rotate).
           </div>
         </div>
       </div>
@@ -156,63 +166,37 @@
   const canvas = document.getElementById('scene');
   const ctx = canvas.getContext('2d');
 
-  // Exact FCC canonical 12 neighbors & Q24_3D proper rotations (matches Hyorgmy.Core.Fcc.fs)
-  const CANON = [
-    [1,1,0],[1,-1,0],[-1,1,0],[-1,-1,0],
-    [1,0,1],[1,0,-1],[-1,0,1],[-1,0,-1],
-    [0,1,1],[0,1,-1],[0,-1,1],[0,-1,-1],
-  ];
-  const PERMS = [[0,1,2,1],[1,2,0,1],[2,0,1,1],[0,2,1,-1],[2,1,0,-1],[1,0,2,-1]];
-  const Q24 = [];
-  for (const [p0,p1,p2,ps] of PERMS) {
-    for (const sx of [-1,1]) for (const sy of [-1,1]) for (const sz of [-1,1]) {
-      if (ps * sx * sy * sz === 1) {
-        const m = [[0,0,0],[0,0,0],[0,0,0]];
-        m[0][p0] = sx; m[1][p1] = sy; m[2][p2] = sz;
-        Q24.push(m);
-      }
-    }
-  }
-  const applyM = (m, v) => [
-    m[0][0]*v[0]+m[0][1]*v[1]+m[0][2]*v[2],
-    m[1][0]*v[0]+m[1][1]*v[1]+m[1][2]*v[2],
-    m[2][0]*v[0]+m[2][1]*v[1]+m[2][2]*v[2],
-  ];
-  const RD_VERTS = [
-    [1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],
-    [0.5,0.5,0.5],[0.5,0.5,-0.5],[0.5,-0.5,0.5],[0.5,-0.5,-0.5],
-    [-0.5,0.5,0.5],[-0.5,0.5,-0.5],[-0.5,-0.5,0.5],[-0.5,-0.5,-0.5],
-  ];
-  const TEMPLATES = CANON.map(d => {
-    const [dx,dy,dz] = d;
-    const pts = RD_VERTS.filter(v => Math.abs(v[0]*dx+v[1]*dy+v[2]*dz - 1.0) < 1e-6);
-    const l = Math.hypot(dx,dy,dz);
-    const nx=dx/l, ny=dy/l, nz=dz/l;
-    const ref = Math.abs(nz) < 0.9 ? [0,0,1] : [1,0,0];
-    let ax=ny*ref[2]-nz*ref[1], ay=nz*ref[0]-nx*ref[2], az=nx*ref[1]-ny*ref[0];
-    const al=Math.hypot(ax,ay,az); ax/=al; ay/=al; az/=al;
-    const bx=ny*az-nz*ay, by=nz*ax-nx*az, bz=nx*ay-ny*ax;
-    const cx=dx*0.5, cy=dy*0.5, cz=dz*0.5;
-    pts.sort((p,q) =>
-      Math.atan2((p[0]-cx)*bx+(p[1]-cy)*by+(p[2]-cz)*bz, (p[0]-cx)*ax+(p[1]-cy)*ay+(p[2]-cz)*az) -
-      Math.atan2((q[0]-cx)*bx+(q[1]-cy)*by+(q[2]-cz)*bz, (q[0]-cx)*ax+(q[1]-cy)*ay+(q[2]-cz)*az)
-    );
-    return { dir: d, n: [nx,ny,nz], pts };
-  });
+  // Exact Hywe.Core.Hexel & Asxel.Primitives.irregularHexagon (1x space = 2x * 0.5)
+  const HEX_H = [[-1.5,0],[-0.5,1],[0.5,1],[1.5,0],[0.5,-1],[-0.5,-1]];
+  const HEX_V = [[0,-1.5],[1,-0.5],[1,0.5],[0,1.5],[-1,0.5],[-1,-0.5]];
+  const EDGE_NBR_H = [[-2,1],[0,2],[2,1],[2,-1],[0,-2],[-2,-1]];
+  const EDGE_NBR_V = [[1,-2],[2,0],[1,2],[-1,2],[-2,0],[-1,-2]];
+  const OFF_H = [[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]];
+  const OFF_V = [[2,0],[1,-2],[-1,-2],[-2,0],[-1,2],[1,2]];
 
   const key = (x,y,z) => `${x},${y},${z}`;
-  function grow(opIdx, count) {
-    const offs = CANON.map(v => applyM(Q24[opIdx % 24], v));
+  function getOffsets(ori, vMode) {
+    const p = (ori === 'H' ? OFF_H : OFF_V).map(([dx,dy]) => [dx,dy,0]);
+    if (vMode === 'planar') return [...p, [0,0,1], [0,0,-1]];
+    if (vMode === 'up') return [[0,0,1], ...p, [0,0,-1]];
+    return [p[0], p[1], [0,0,1], p[2], p[3], [0,0,-1], p[4], p[5]];
+  }
+
+  function grow(ori, vMode, count, maxZ) {
+    const offs = getOffsets(ori, vMode);
     const owned = new Set([key(0,0,0)]);
     const list = [[0,0,0]];
     while (list.length < count) {
       let best = null, bestScore = -1;
       for (const [cx,cy,cz] of list) {
         for (const [dx,dy,dz] of offs) {
-          const nx=cx+dx, ny=cy+dy, nz=cz+dz, k=key(nx,ny,nz);
+          const nx=cx+dx, ny=cy+dy, nz=cz+dz;
+          if (nz < 0 || nz >= maxZ) continue;
+          const k = key(nx,ny,nz);
           if (owned.has(k)) continue;
           let score = 0;
           for (const [ex,ey,ez] of offs) if (owned.has(key(nx+ex,ny+ey,nz+ez))) score++;
+          if (vMode === 'up' && dz === 1) score += 1;
           if (score > bestScore) { bestScore = score; best = [nx,ny,nz]; }
         }
       }
@@ -223,47 +207,67 @@
     return { list, owned };
   }
 
-  const state = { count: 24, op: 0, render: 'shell', view: 'iso', yaw: -0.68, pitch: 0.56, zoom: 1.0, drag: false, lx: 0, ly: 0 };
+  const state = { ori: 'H', vMode: 'balanced', count: 24, maxZ: 4, render: 'shell', view: 'iso', yaw: -0.68, pitch: 0.56, zoom: 1.0, drag: false, lx: 0, ly: 0 };
   let sceneData = null;
 
   function rebuild() {
-    const { list, owned } = grow(state.op, state.count);
+    const { list, owned } = grow(state.ori, state.vMode, state.count, state.maxZ);
+    const hex = state.ori === 'H' ? HEX_H : HEX_V;
+    const edgeNbr = state.ori === 'H' ? EDGE_NBR_H : EDGE_NBR_V;
+    const hLayer = 1.6;
     let cx=0, cy=0, cz=0;
-    for (const [x,y,z] of list) { cx+=x; cy+=y; cz+=z; }
+    for (const [x,y,z] of list) { cx+=x; cy+=y; cz+=(z*hLayer + hLayer/2); }
     cx/=list.length; cy/=list.length; cz/=list.length;
 
     const faces = [], bonds = [], nodes = [];
     let raw = 0, shell = 0;
     for (const [x,y,z] of list) {
-      nodes.push([x-cx, y-cy, z-cz, z]);
-      for (const tpl of TEMPLATES) {
+      const z0 = z * hLayer - cz, z1 = z0 + hLayer;
+      nodes.push([x - cx, y - cy, (z0+z1)/2, z]);
+      for (let i = 0; i < 6; i++) {
         raw++;
-        const [dx,dy,dz] = tpl.dir;
-        const internal = owned.has(key(x+dx, y+dy, z+dz));
+        const [dx, dy] = edgeNbr[i];
+        const internal = owned.has(key(x+dx, y+dy, z));
         if (!internal) shell++;
-        if (state.render === 'shell' && internal) continue;
-        if (state.render === 'graph') continue;
-        faces.push({
-          pts: tpl.pts.map(v => [x+v[0]-cx, y+v[1]-cy, z+v[2]-cz]),
-          n: tpl.n,
-          z,
-        });
+        if ((state.render === 'shell' && internal) || state.render === 'graph') continue;
+        const j = (i+1)%6;
+        const p0 = [x+hex[i][0]-cx, y+hex[i][1]-cy, z0];
+        const p1 = [x+hex[j][0]-cx, y+hex[j][1]-cy, z0];
+        const p2 = [x+hex[j][0]-cx, y+hex[j][1]-cy, z1];
+        const p3 = [x+hex[i][0]-cx, y+hex[i][1]-cy, z1];
+        const mx = (hex[i][0]+hex[j][0])*0.5, my = (hex[i][1]+hex[j][1])*0.5;
+        const ml = Math.hypot(mx, my) || 1;
+        faces.push({ pts: [p0,p1,p2,p3], n: [mx/ml, my/ml, 0], z });
       }
-      if (state.render === 'graph') {
-        for (const [dx,dy,dz] of CANON) {
-          if (owned.has(key(x+dx,y+dy,z+dz)) && (dz>0 || (dz===0 && (dx>0 || (dx===0 && dy>0))))) {
-            bonds.push({ a: [x-cx,y-cy,z-cz], b: [x+dx-cx,y+dy-cy,z+dz-cz] });
+      raw += 2;
+      const hasUp = owned.has(key(x,y,z+1)), hasDn = owned.has(key(x,y,z-1));
+      if (!hasUp) shell++;
+      if (!hasDn) shell++;
+      if (state.render !== 'graph') {
+        if (!(state.render === 'shell' && hasUp)) {
+          faces.push({ pts: hex.map(v => [x+v[0]-cx, y+v[1]-cy, z1]), n: [0,0,1], z });
+        }
+        if (!(state.render === 'shell' && hasDn)) {
+          faces.push({ pts: hex.slice().reverse().map(v => [x+v[0]-cx, y+v[1]-cy, z0]), n: [0,0,-1], z });
+        }
+      } else {
+        for (const [dx,dy] of (state.ori==='H'?OFF_H:OFF_V)) {
+          if (owned.has(key(x+dx,y+dy,z)) && (dx>0 || (dx===0 && dy>0))) {
+            bonds.push({ a: [x-cx,y-cy,(z0+z1)/2], b: [x+dx-cx,y+dy-cy,(z0+z1)/2], v: false });
           }
+        }
+        if (hasUp) {
+          bonds.push({ a: [x-cx,y-cy,(z0+z1)/2], b: [x-cx,y-cy,(z0+z1)/2 + hLayer], v: true });
         }
       }
     }
-    sceneData = { faces, bonds, nodes, count: list.length, raw, shell };
+    sceneData = { faces, bonds, nodes };
     const red = Math.round((1 - shell / Math.max(1, raw)) * 100);
     document.getElementById('st-raw').textContent = raw;
     document.getElementById('st-shell').textContent = shell;
     document.getElementById('st-red').textContent = `${red}%`;
     document.getElementById('st-bar').style.width = `${red}%`;
-    document.getElementById('badge').textContent = `FCC · ${list.length} cells · Q24_3D #${state.op} · ${red}% dissolved`;
+    document.getElementById('badge').textContent = `Hygrid 3D (${state.ori}) · ${list.length} cells · ${red}% dissolved`;
   }
 
   function resize() {
@@ -286,11 +290,11 @@
       const x1 = p[0]*cy - p[1]*sy, y1 = p[0]*sy + p[1]*cy;
       return [x1, y1*cp - p[2]*sp, y1*sp + p[2]*cp];
     };
-    const camD = 15;
+    const camD = 18;
     const proj = p => {
       const rp = rot(p);
-      if (state.view !== 'iso') {
-        const sc = 46 * state.zoom;
+      if (state.view === 'plan') {
+        const sc = 36 * state.zoom;
         return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, camD - rp[1]];
       }
       const d = Math.max(2, camD - rp[1]);
@@ -314,7 +318,7 @@
 
       const alpha = state.render === 'shell' ? 0.92 : 0.65;
       for (const it of sorted) {
-        const c = pal[((it.f.z % 4) + 4) % 4];
+        const c = pal[it.f.z % 4];
         const lit = 0.50 + it.shade * 0.55;
         ctx.beginPath();
         it.pts.forEach((q,i) => i===0 ? ctx.moveTo(q[0],q[1]) : ctx.lineTo(q[0],q[1]));
@@ -326,30 +330,21 @@
         ctx.stroke();
       }
     } else {
-      ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.32)' : 'rgba(226,232,240,0.32)';
-      ctx.lineWidth = 1.25;
       for (const b of sceneData.bonds) {
         const pa = proj(b.a), pb = proj(b.b);
-        ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]);
+        ctx.strokeStyle = b.v ? '#38bdf8' : (isLight ? 'rgba(15,23,42,0.38)' : 'rgba(226,232,240,0.38)');
+        ctx.lineWidth = b.v ? 2.2 : 1.25;
+        ctx.stroke();
       }
       const pNodes = sceneData.nodes.map(n => ({ p: proj(n), z: n[3] })).sort((a,b)=>b.p[2]-a.p[2]);
       for (const nd of pNodes) {
-        const c = pal[((nd.z % 4) + 4) % 4];
+        const c = pal[nd.z % 4];
         ctx.beginPath(); ctx.arc(nd.p[0], nd.p[1], 6, 0, Math.PI*2);
         ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.fill();
         ctx.strokeStyle = isLight ? '#111827' : '#e5e7eb'; ctx.lineWidth = 0.9; ctx.stroke();
       }
     }
-  }
-
-  function applyView(v) {
-    state.view = v;
-    document.querySelectorAll('.view-btn').forEach(b => b.dataset.active = String(b.dataset.view === v));
-    if (v === 'iso') { state.yaw = -0.68; state.pitch = 0.56; }
-    else if (v === 'plan') { state.yaw = 0; state.pitch = Math.PI/2; }
-    else if (v === 'hex') { state.yaw = -Math.PI/4; state.pitch = Math.atan(1/Math.SQRT2); }
-    else if (v === 'side') { state.yaw = -Math.PI/4; state.pitch = 0; }
-    draw();
   }
 
   canvas.addEventListener('pointerdown', e => { state.drag=true; state.lx=e.clientX; state.ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
@@ -358,32 +353,32 @@
     if (state.view !== 'iso') { state.view = 'iso'; document.querySelectorAll('.view-btn').forEach(b => b.dataset.active = String(b.dataset.view==='iso')); }
     state.yaw += (e.clientX - state.lx) * 0.008;
     state.pitch = Math.max(-1.56, Math.min(1.56, state.pitch + (e.clientY - state.ly) * 0.008));
-    state.lx = e.clientX; state.ly = e.clientY;
-    draw();
+    state.lx = e.clientX; state.ly = e.clientY; draw();
   });
   canvas.addEventListener('pointerup', () => state.drag=false);
   canvas.addEventListener('pointercancel', () => state.drag=false);
-  canvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    state.zoom = Math.max(0.5, Math.min(2.0, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
-    draw();
-  }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.5, Math.min(2.0, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); draw(); }, { passive: false });
 
-  document.getElementById('sl-count').addEventListener('input', e => {
-    state.count = parseInt(e.target.value, 10);
-    document.getElementById('val-count').textContent = state.count;
-    rebuild(); draw();
-  });
-  document.getElementById('sl-op').addEventListener('input', e => {
-    state.op = parseInt(e.target.value, 10);
-    document.getElementById('val-op').textContent = state.op;
-    rebuild(); draw();
-  });
+  document.getElementById('sl-count').addEventListener('input', e => { state.count = parseInt(e.target.value,10); document.getElementById('val-count').textContent = state.count; rebuild(); draw(); });
+  document.getElementById('sl-maxz').addEventListener('input', e => { state.maxZ = parseInt(e.target.value,10); document.getElementById('val-maxz').textContent = state.maxZ; rebuild(); draw(); });
+  document.querySelectorAll('.ori-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.ori-btn').forEach(b => b.dataset.active = 'false');
+    btn.dataset.active = 'true'; state.ori = btn.dataset.ori; rebuild(); draw();
+  }));
+  document.querySelectorAll('.vmode-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.vmode-btn').forEach(b => b.dataset.active = 'false');
+    btn.dataset.active = 'true'; state.vMode = btn.dataset.vmode; rebuild(); draw();
+  }));
   document.querySelectorAll('.render-btn').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.render-btn').forEach(b => b.dataset.active = 'false');
     btn.dataset.active = 'true'; state.render = btn.dataset.render; rebuild(); draw();
   }));
-  document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => applyView(btn.dataset.view)));
+  document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => {
+    state.view = btn.dataset.view;
+    document.querySelectorAll('.view-btn').forEach(b => b.dataset.active = String(b.dataset.view === state.view));
+    if (state.view === 'plan') { state.yaw = 0; state.pitch = Math.PI/2; } else { state.yaw = -0.68; state.pitch = 0.56; }
+    draw();
+  }));
   document.getElementById('btn-theme').addEventListener('click', e => {
     const isLight = document.documentElement.classList.toggle('light');
     e.currentTarget.textContent = isLight ? 'Dark Mode' : 'Light Mode'; draw();
