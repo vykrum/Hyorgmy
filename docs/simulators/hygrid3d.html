@@ -110,7 +110,12 @@
       <div class="card">
         <div class="side">
           <div id="comp-controls">
-            <h2 class="section-title">Composite Honeycomb Parts</h2>
+            <h2 class="section-title">Composite Honeycomb View</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+              <button class="comp-preset" data-preset="packed" data-active="true">Packed Together</button>
+              <button class="comp-preset" data-preset="primary" data-active="false">Primary Only</button>
+              <button class="comp-preset" data-preset="filler" data-active="false">Filler Only</button>
+            </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
               <button id="tog-primary" data-active="true">Primary (1/3)</button>
               <button id="tog-vertex" data-active="true">Vertex Bipyramids (1/3)</button>
@@ -454,14 +459,33 @@
     document.querySelectorAll('.vmode-btn').forEach(b => b.dataset.active = 'false');
     btn.dataset.active = 'true'; state.vMode = btn.dataset.vmode; rebuild(); draw();
   }));
-  document.getElementById('tog-primary').addEventListener('click', e => {
-    state.showPrimary = !state.showPrimary; e.currentTarget.dataset.active = String(state.showPrimary); rebuild(); draw();
+  function syncPartButtons() {
+    document.getElementById('tog-primary').dataset.active = String(state.showPrimary);
+    document.getElementById('tog-vertex').dataset.active = String(state.showVertex);
+    document.getElementById('tog-edge').dataset.active = String(state.showEdge);
+    document.querySelectorAll('.comp-preset').forEach(b => {
+      const p = b.dataset.preset;
+      const on = (p === 'packed' && state.showPrimary && state.showVertex && state.showEdge)
+        || (p === 'primary' && state.showPrimary && !state.showVertex && !state.showEdge)
+        || (p === 'filler' && !state.showPrimary && state.showVertex && state.showEdge);
+      b.dataset.active = String(on);
+    });
+  }
+  document.querySelectorAll('.comp-preset').forEach(btn => btn.addEventListener('click', () => {
+    const p = btn.dataset.preset;
+    if (p === 'packed') { state.showPrimary = true; state.showVertex = true; state.showEdge = true; }
+    else if (p === 'primary') { state.showPrimary = true; state.showVertex = false; state.showEdge = false; }
+    else { state.showPrimary = false; state.showVertex = true; state.showEdge = true; }
+    syncPartButtons(); rebuild(); draw();
+  }));
+  document.getElementById('tog-primary').addEventListener('click', () => {
+    state.showPrimary = !state.showPrimary; syncPartButtons(); rebuild(); draw();
   });
-  document.getElementById('tog-vertex').addEventListener('click', e => {
-    state.showVertex = !state.showVertex; e.currentTarget.dataset.active = String(state.showVertex); rebuild(); draw();
+  document.getElementById('tog-vertex').addEventListener('click', () => {
+    state.showVertex = !state.showVertex; syncPartButtons(); rebuild(); draw();
   });
-  document.getElementById('tog-edge').addEventListener('click', e => {
-    state.showEdge = !state.showEdge; e.currentTarget.dataset.active = String(state.showEdge); rebuild(); draw();
+  document.getElementById('tog-edge').addEventListener('click', () => {
+    state.showEdge = !state.showEdge; syncPartButtons(); rebuild(); draw();
   });
   document.getElementById('sl-exp').addEventListener('input', e => {
     state.explode = parseInt(e.target.value,10); document.getElementById('val-exp').textContent = `${state.explode}%`; rebuild(); draw();
