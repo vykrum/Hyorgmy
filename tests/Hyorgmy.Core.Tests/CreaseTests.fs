@@ -60,3 +60,33 @@ let ``Hywe Coxel compiles to valid flat-foldable crease graph`` () =
     Assert.All(interior, fun a ->
         Assert.True(a.SatisfiesKawasaki, sprintf "Vertex (%d,%d) failed Kawasaki" a.Vertex.X a.Vertex.Y)
         Assert.True(a.SatisfiesMaekawa, sprintf "Vertex (%d,%d) failed Maekawa" a.Vertex.X a.Vertex.Y))
+
+[<Theory>]
+[<InlineData(0.0)>]
+[<InlineData(0.25)>]
+[<InlineData(0.5)>]
+[<InlineData(0.75)>]
+[<InlineData(1.0)>]
+let ``Degree-4 bisected Hygrid vertex folds rigidly across full motion`` (t: float) =
+    let psi = t * (System.Math.PI / 2.0)
+    let st = Fold.solveDegree4Vertex psi
+    let sectors = Fold.sectorAnglesDeg st
+    let expected = [| 135.0; 45.0; 45.0; 135.0 |]
+
+    for i = 0 to 3 do
+        Assert.InRange(abs (sectors.[i] - expected.[i]), 0.0, 1e-9)
+
+    Assert.InRange(abs (Fold.norm st.E1 - 1.0), 0.0, 1e-9)
+    Assert.InRange(abs (Fold.norm st.E2 - 1.0), 0.0, 1e-9)
+    Assert.InRange(abs (Fold.norm st.E3 - 1.0), 0.0, 1e-9)
+    Assert.InRange(abs (Fold.norm st.E4 - 1.0), 0.0, 1e-9)
+
+[<Fact>]
+let ``Degree-4 vertex endpoints match flat sheet and fully folded state`` () =
+    let flat = Fold.solveDegree4Vertex 0.0
+    Assert.InRange(abs flat.Fold1Deg, 0.0, 1e-9)
+    Assert.InRange(abs flat.Fold3Deg, 0.0, 1e-9)
+
+    let folded = Fold.solveDegree4Vertex (System.Math.PI / 2.0)
+    Assert.InRange(abs (folded.Fold1Deg - 180.0), 0.0, 1e-9)
+    Assert.InRange(abs (folded.E3.Z + 1.0), 0.0, 1e-9)
