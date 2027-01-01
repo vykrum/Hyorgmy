@@ -243,59 +243,93 @@
   }
 
   function rebuildComposite() {
-    const hBelt = 1.25, hCap = 0.72;
+    const hBelt = 1.15, hCap = 0.75;
+    const step = hBelt + 2 * hCap;
     const liftV = (state.explode / 100) * 1.15;
     const liftE = (state.explode / 100) * 0.65;
     const cells = [[0,0],[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]];
+    const occ = new Set(cells.map(([x,y]) => `${x},${y}`));
     const faces = [];
     let cP = 0, cV = 0, cE = 0;
 
-    for (const [fx, fy] of cells) {
-      const z0 = -hBelt/2, z1 = hBelt/2, zTop = z1 + hCap, zBot = z0 - hCap;
-      const vBot = HEX_H.map(([px,py]) => [fx+px, fy+py, z0]);
-      const vTop = HEX_H.map(([px,py]) => [fx+px, fy+py, z1]);
-      const topA = [fx, fy, zTop], botA = [fx, fy, zBot];
-
-      if (state.showPrimary) {
+    // 1. Primary Hygrid Crystals (closed 18-face solids)
+    if (state.showPrimary) {
+      for (const [fx, fy] of cells) {
+        const z0 = -hBelt/2, z1 = hBelt/2, zTop = z1 + hCap, zBot = z0 - hCap;
+        const vBot = HEX_H.map(([px,py]) => [fx+px, fy+py, z0]);
+        const vTop = HEX_H.map(([px,py]) => [fx+px, fy+py, z1]);
+        const topA = [fx, fy, zTop], botA = [fx, fy, zBot];
         for (let i=0; i<6; i++) {
           const j=(i+1)%6;
           const w=[vBot[i],vBot[j],vTop[j],vTop[i]];
           const t=[topA,vTop[i],vTop[j]];
           const b=[botA,vBot[j],vBot[i]];
-          faces.push({ pts:w, n:faceNormal3(w), col:[59,130,246], alpha:0.9 });
-          faces.push({ pts:t, n:faceNormal3(t), col:[59,130,246], alpha:0.9 });
-          faces.push({ pts:b, n:faceNormal3(b), col:[59,130,246], alpha:0.9 });
+          faces.push({ pts:w, n:faceNormal3(w), col:[59,130,246], alpha:0.92 });
+          faces.push({ pts:t, n:faceNormal3(t), col:[59,130,246], alpha:0.92 });
+          faces.push({ pts:b, n:faceNormal3(b), col:[59,130,246], alpha:0.92 });
           cP += 3;
         }
       }
-      const n1=[fx+2,fy+1,zTop+liftV], n2=[fx+2,fy-1,zTop+liftV];
-      const n3=[fx-2,fy+1,zTop+liftV], n4=[fx-2,fy-1,zTop+liftV];
-      const topAV=[fx,fy,zTop+liftV];
-      if (state.showVertex) {
-        const vv3=[vTop[3][0],vTop[3][1],vTop[3][2]+liftV];
-        const vv0=[vTop[0][0],vTop[0][1],vTop[0][2]+liftV];
-        for (const t of [[vv3,topAV,n1],[vv3,n1,n2],[vv3,n2,topAV],[vv0,topAV,n4],[vv0,n4,n3],[vv0,n3,topAV]]) {
-          faces.push({ pts:t, n:faceNormal3(t), col:[16,185,129], alpha:0.92 }); cV++;
+    }
+
+    const z1 = hBelt/2, zTop = z1 + hCap;
+
+    // 2. Interior Vertex Bipyramids (deduplicated, closed 6-face solids — only where all 3 cells meet!)
+    if (state.showVertex) {
+      const seenV = new Set();
+      for (const [fx, fy] of cells) {
+        // Two vertex classes per Horizontal cell: v3=(fx+1.5,fy) and v0=(fx-1.5,fy)
+        const triples = [
+          { px: fx+1.5, py: fy, pts: [[fx,fy],[fx+2,fy+1],[fx+2,fy-1]] },
+          { px: fx-1.5, py: fy, pts: [[fx,fy],[fx-2,fy-1],[fx-2,fy+1]] },
+        ];
+        for (const tr of triples) {
+          const vk = `${tr.px.toFixed(1)},${tr.py.toFixed(1)}`;
+          if (seenV.has(vk)) continue;
+          if (!tr.pts.every(([nx,ny]) => occ.has(`${nx},${ny}`))) continue;
+          seenV.add(vk);
+          const A = [tr.pts[0][0], tr.pts[0][1], zTop + liftV];
+          const B = [tr.pts[1][0], tr.pts[1][1], zTop + liftV];
+          const C = [tr.pts[2][0], tr.pts[2][1], zTop + liftV];
+          const botP = [tr.px, tr.py, z1 + liftV];
+          const topP = [tr.px, tr.py, zTop + hCap + liftV];
+          for (const f of [[botP,B,A],[botP,C,B],[botP,A,C],[topP,A,B],[topP,B,C],[topP,C,A]]) {
+            faces.push({ pts:f, n:faceNormal3(f), col:[16,185,129], alpha:0.94 }); cV++;
+          }
         }
       }
-      if (state.showEdge) {
-        const addTet = (a,b,c,d) => {
-          const sa=[a[0],a[1],a[2]+liftE], sb=[b[0],b[1],b[2]+liftE], sc=[c[0],c[1],c[2]+liftE], sd=[d[0],d[1],d[2]+liftE];
-          for (const t of [[sa,sb,sc],[sa,sc,sd],[sa,sd,sb],[sb,sd,sc]]) {
-            faces.push({ pts:t, n:faceNormal3(t), col:[245,158,11], alpha:0.92 }); cE++;
+    }
+
+    // 3. Interior Edge Tetrahedra (deduplicated, closed 4-face solids — only where both neighbor cells exist!)
+    if (state.showEdge) {
+      const seenE = new Set();
+      for (const [fx, fy] of cells) {
+        for (let i=0; i<6; i++) {
+          const [dx, dy] = EDGE_NBR_H[i];
+          const nx = fx + dx, ny = fy + dy;
+          if (!occ.has(`${nx},${ny}`)) continue;
+          const kA = `${fx},${fy}`, kB = `${nx},${ny}`;
+          const ek = kA < kB ? `${kA}|${kB}` : `${kB}|${kA}`;
+          if (seenE.has(ek)) continue;
+          seenE.add(ek);
+          const j = (i+1)%6;
+          const p0 = [fx+HEX_H[i][0], fy+HEX_H[i][1], z1 + liftE];
+          const p1 = [fx+HEX_H[j][0], fy+HEX_H[j][1], z1 + liftE];
+          const a0 = [fx, fy, zTop + liftE];
+          const a1 = [nx, ny, zTop + liftE];
+          for (const f of [[p0,p1,a0],[p1,a1,a0],[p0,a0,a1],[p0,a1,p1]]) {
+            faces.push({ pts:f, n:faceNormal3(f), col:[245,158,11], alpha:0.94 }); cE++;
           }
-        };
-        addTet(vTop[1], vTop[2], topA, [fx, fy+2, zTop]);
-        addTet(vTop[2], vTop[3], topA, [fx+2, fy+1, zTop]);
-        addTet(vTop[3], vTop[4], topA, [fx+2, fy-1, zTop]);
+        }
       }
     }
+
     sceneData = { faces, bonds: [], nodes: [], isComposite: true };
     document.getElementById('st-raw').textContent = cP + cV + cE;
     document.getElementById('st-shell').textContent = '100.0%';
     document.getElementById('st-red').textContent = '1/3·1/3·1/3';
     document.getElementById('st-bar').style.width = '100%';
-    document.getElementById('badge').textContent = `3-Part Hygrid Composite · 7 cells · 0.0000% gap`;
+    document.getElementById('badge').textContent = `3-Part Hygrid Composite · ${cP}P / ${cV}V / ${cE}E faces · 0 gap`;
   }
 
   function rebuild() {
