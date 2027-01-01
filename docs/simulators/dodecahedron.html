@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyorgmy — 12×8 Elongated Dodecahedron Massing (Dodecahedron.fs)</title>
+  <style>
+    :root {
+      --bg: #0f1115; --card: #161920; --card-2: #1c2029; --border: #2a303c;
+      --fg: #e8ecf2; --muted: #929cac; --primary: #38bdf8; --ok: #34d399;
+    }
+    html.light {
+      --bg: #f6f8fb; --card: #ffffff; --card-2: #f1f5f9; --border: #dbe2ec;
+      --fg: #111827; --muted: #5b6678; --primary: #0284c7; --ok: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--fg); line-height: 1.45;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 18px 16px 36px; display: flex; flex-direction: column; gap: 14px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+      gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.03em; }
+    .sub { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
+    .links { display: flex; gap: 10px; align-items: center; font-size: 0.82rem; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button {
+      font: inherit; font-size: 0.78rem; padding: 5px 10px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer;
+    }
+    button:hover { border-color: var(--primary); }
+    button[data-active="true"] {
+      background: var(--primary); border-color: var(--primary); color: #0b1220; font-weight: 600;
+    }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 860px) { .grid { grid-template-columns: 2fr 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 0.76rem; color: var(--muted);
+    }
+    .canvas-box { position: relative; width: 100%; height: 460px; }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
+    .badge {
+      position: absolute; left: 12px; bottom: 12px; padding: 5px 9px; border-radius: 6px;
+      background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; pointer-events: none;
+    }
+    .side { padding: 14px; display: flex; flex-direction: column; gap: 13px; }
+    .section-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 7px; }
+    label.slider { display: flex; flex-direction: column; gap: 4px; font-size: 0.81rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card-2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; }
+    .stat .k { font-size: 0.7rem; color: var(--muted); }
+    .stat .v { font-size: 0.96rem; font-weight: 600; margin-top: 2px; }
+    .bar { width: 100%; height: 6px; background: var(--card-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+    .bar > div { height: 100%; background: var(--ok); transition: width 0.2s; }
+    .legend { display: flex; flex-wrap: wrap; gap: 9px; font-size: 0.76rem; color: var(--muted); }
+    .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+    .formula {
+      font-size: 0.74rem; color: var(--muted); background: var(--card-2);
+      border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>HYORGMY · 12×8 Elongated Dodecahedron Massing (<code>Dodecahedron.fs</code>)</h1>
+        <p class="sub">Single-shape, zero-filler, 100% space-filling 3D massing applied directly to <code>Hywe</code> room definitions (<code>3–4–5</code> Pythagorean integer edges)</p>
+      </div>
+      <div class="links">
+        <a href="../index.html">← Docs</a>
+        <a href="fold.html">Fold Simulator</a>
+        <a href="hygrid3d.html">Hygrid 3D</a>
+        <button id="btn-theme">Light Mode</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="toolbar">
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <span>Program:</span>
+            <button class="prog-btn" data-prog="villa" data-active="true">2-Level Villa</button>
+            <button class="prog-btn" data-prog="courtyard" data-active="false">Courtyard House</button>
+            <button class="prog-btn" data-prog="tower" data-active="false">3-Level Tower</button>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button id="btn-dissolve" data-active="true">Per-Room Shell</button>
+            <button class="view-btn" data-view="iso" data-active="true">3D</button>
+            <button class="view-btn" data-view="plan" data-active="false">Plan</button>
+            <button class="view-btn" data-view="side" data-active="false">Side</button>
+          </div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="scene"></canvas>
+          <div id="badge" class="badge">12×8 (3–4–5) · 0 gaps</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="side">
+          <div>
+            <h2 class="section-title">Massing Controls</h2>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <label class="slider">
+                <div class="row"><span>Explode Z</span><span id="v-exp" class="mono">0%</span></div>
+                <input id="sl-exp" type="range" min="0" max="100" step="2" value="0" />
+              </label>
+              <label class="slider">
+                <div class="row"><span>Belt Height</span><span id="v-belt" class="mono">1.4</span></div>
+                <input id="sl-belt" type="range" min="0.5" max="2.6" step="0.1" value="1.4" />
+              </label>
+              <label class="slider">
+                <div class="row"><span>Cap Slope</span><span id="v-cap" class="mono">0.9</span></div>
+                <input id="sl-cap" type="range" min="0.3" max="1.6" step="0.1" value="0.9" />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="section-title">Shell Dissolution</h2>
+            <div class="stats">
+              <div class="stat"><div class="k">Cells</div><div id="st-cells" class="v mono">0</div></div>
+              <div class="stat"><div class="k">Raw Faces (12/cell)</div><div id="st-raw" class="v mono">0</div></div>
+              <div class="stat"><div class="k">Shell Faces</div><div id="st-shell" class="v mono">0</div></div>
+              <div class="stat"><div class="k">Dissolved</div><div id="st-red" class="v mono" style="color:var(--ok);">0%</div></div>
+            </div>
+            <div class="bar" style="margin-top:8px;"><div id="st-bar" style="width:0%;"></div></div>
+          </div>
+
+          <div>
+            <h2 class="section-title">Rooms</h2>
+            <div id="room-legend" class="legend"></div>
+          </div>
+
+          <div id="hyw-code" class="formula"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+
+  // Exact 12×8 (w=3, h=4, 3–4–5 Pythagorean triple) matching Hyorgmy.Core.Dodecahedron.fs
+  const W = 3, H = 4, SCALE = 1.0 / 3.0;
+  const BASE_H = [[-2*W,0],[-W,H],[W,H],[2*W,0],[W,-H],[-W,-H]];
+  const EDGE_NBR_H = [[-2,1],[0,2],[2,1],[2,-1],[0,-2],[-2,-1]];
+  const EVEN_TO_ODD_H = [[0,0],[0,-2],[-2,-1]];
+  const ODD_TO_EVEN_H = [[0,0],[0,2],[2,1]];
+
+  const ROOM_COLORS = [
+    [59,130,246],  // Living / Primary
+    [16,185,129],  // Kitchen / Secondary
+    [245,158,11],  // Bath / Service
+    [167,139,250], // Bed / Upper
+    [236,72,153],  // Study / Terrace
+  ];
+
+  // Sample Hywe-equivalent Horizontal layouts (exact Hexel parity)
+  const PROGRAMS = {
+    villa: {
+      hyw: 'L0(Q=HRCWNN)(1/12/Living)(1.1/8/Kitchen)(1.2/6/Bath)\nL1(Q=HRCWNN)(1/10/Bed)(1.1/6/Study)',
+      rooms: [
+        { id: '1', name: 'Living', lvl: 0, ci: 0, cells: [[0,0],[0,2],[2,1],[2,-1],[0,-2],[-2,-1]] },
+        { id: '1.1', name: 'Kitchen', lvl: 0, ci: 1, cells: [[4,0],[4,2],[2,3],[0,4]] },
+        { id: '1.2', name: 'Bath', lvl: 0, ci: 2, cells: [[-2,1],[-4,0],[-4,2]] },
+        { id: '1u', name: 'Bed', lvl: 1, ci: 3, cells: [[0,0],[0,2],[2,1],[2,-1],[0,-2]] },
+        { id: '1.1u', name: 'Study', lvl: 1, ci: 4, cells: [[4,0],[4,2],[2,3]] },
+      ],
+    },
+    courtyard: {
+      hyw: 'L0(Q=HRCWNN)(1/18/Gallery)(1.1/6/Entry)\nL1(Q=HRCWNN)(1/12/Loft)',
+      rooms: [
+        { id: '1', name: 'Gallery', lvl: 0, ci: 0, cells: [[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1],[0,4],[4,2],[4,0],[4,-2]] },
+        { id: '1.1', name: 'Entry', lvl: 0, ci: 1, cells: [[-4,0],[-4,2],[-2,3]] },
+        { id: '1u', name: 'Loft', lvl: 1, ci: 3, cells: [[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]] },
+      ],
+    },
+    tower: {
+      hyw: 'L0(Q=HRCWNN)(1/7/Base)\nL1(Q=HRCWNN)(1/5/Mid)\nL2(Q=HRCWNN)(1/4/Crown)',
+      rooms: [
+        { id: '1', name: 'Base (L0)', lvl: 0, ci: 0, cells: [[0,0],[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]] },
+        { id: '2', name: 'Mid (L1)', lvl: 1, ci: 1, cells: [[0,0],[0,2],[2,1],[2,-1],[0,-2]] },
+        { id: '3', name: 'Crown (L2)', lvl: 2, ci: 3, cells: [[0,0],[2,1],[2,-1],[0,2]] },
+      ],
+    },
+  };
+
+  function faceNormal(pts) {
+    const a=pts[0], b=pts[1], c=pts[2];
+    const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2];
+    const vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+    const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l=Math.hypot(nx,ny,nz)||1;
+    return [nx/l, ny/l, nz/l];
+  }
+
+  const state = {
+    prog: 'villa', dissolve: true, explode: 0, belt: 1.4, cap: 0.9,
+    view: 'iso', yaw: -0.68, pitch: 0.52, zoom: 1.0, drag: false, lx: 0, ly: 0,
+  };
+
+  function build() {
+    const p = PROGRAMS[state.prog];
+    const b = state.belt * 0.5, c = state.cap * 0.5;
+    const step = 2 * b + (state.explode / 100) * 1.9;
+    const v2D = BASE_H.map(([px,py]) => [px*SCALE, py*SCALE]);
+    const owner = new Map();
+    const k3 = (x,y,z) => `${x},${y},${z}`;
+    let cellCount = 0;
+
+    for (const r of p.rooms) {
+      for (const [x, y] of r.cells) { owner.set(k3(x,y,r.lvl), r.id); cellCount++; }
+    }
+
+    const shouldEmit = (rid, nx, ny, nz) => {
+      if (!state.dissolve) return true;
+      if (nz !== Math.round(nz)) return true;
+      return owner.get(k3(nx,ny,nz)) !== rid;
+    };
+
+    const faces = [];
+    let raw = 0, maxLvl = 0;
+    for (const r of p.rooms) if (r.lvl > maxLvl) maxLvl = r.lvl;
+    let avgX = 0, avgY = 0;
+    for (const r of p.rooms) for (const [x,y] of r.cells) { avgX += 9*(x/2)*SCALE; avgY += 4*y*SCALE; }
+    avgX /= cellCount; avgY /= cellCount;
+    const avgZ = (maxLvl * step) * 0.5;
+
+    for (const r of p.rooms) {
+      const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      for (const [x, y] of r.cells) {
+        const z = r.lvl;
+        const odd = (z % 2) === 1;
+        const sign = odd ? -1 : 1;
+        const ox = (9*(x/2) + (odd ? W : 0))*SCALE - avgX;
+        const oy = (4*y + (odd ? H : 0))*SCALE - avgY;
+        const oz = z * step - avgZ;
+        const pt = (v, dz) => [ox + v[0]*sign, oy + v[1]*sign, oz + dz];
+
+        const topZ = [b-c, b, b-c, b, b-c, b];
+        const botZ = [-b+c, -b, -b+c, -b, -b+c, -b];
+        const topA = [ox, oy, oz + b + c];
+        const botA = [ox, oy, oz - b - c];
+
+        for (let i=0; i<6; i++) {
+          raw++;
+          const [dx0, dy0] = EDGE_NBR_H[i];
+          const dx = odd ? -dx0 : dx0, dy = odd ? -dy0 : dy0;
+          if (shouldEmit(r.id, x+dx, y+dy, z)) {
+            const j=(i+1)%6;
+            const q = [pt(v2D[i],botZ[i]), pt(v2D[j],botZ[j]), pt(v2D[j],topZ[j]), pt(v2D[i],topZ[i])];
+            const mx=(v2D[i][0]+v2D[j][0])*0.5*sign, my=(v2D[i][1]+v2D[j][1])*0.5*sign;
+            let n = faceNormal(q);
+            if (n[0]*mx + n[1]*my < 0) n = [-n[0],-n[1],-n[2]];
+            faces.push({ pts:q, n, col });
+          }
+        }
+        const nbrD = odd ? ODD_TO_EVEN_H : EVEN_TO_ODD_H;
+        const up = [
+          [topA, pt(v2D[1],topZ[1]), pt(v2D[2],topZ[2]), pt(v2D[3],topZ[3])],
+          [topA, pt(v2D[3],topZ[3]), pt(v2D[4],topZ[4]), pt(v2D[5],topZ[5])],
+          [topA, pt(v2D[5],topZ[5]), pt(v2D[0],topZ[0]), pt(v2D[1],topZ[1])],
+        ];
+        const dn = [
+          [botA, pt(v2D[3],botZ[3]), pt(v2D[2],botZ[2]), pt(v2D[1],botZ[1])],
+          [botA, pt(v2D[5],botZ[5]), pt(v2D[4],botZ[4]), pt(v2D[3],botZ[3])],
+          [botA, pt(v2D[1],botZ[1]), pt(v2D[0],botZ[0]), pt(v2D[5],botZ[5])],
+        ];
+        for (let k=0; k<3; k++) {
+          const [dx, dy] = nbrD[k];
+          raw++;
+          if (state.explode > 0 || shouldEmit(r.id, x+dx, y+dy, z+1)) {
+            let n = faceNormal(up[k]); if (n[2] < 0) n = [-n[0],-n[1],-n[2]];
+            faces.push({ pts:up[k], n, col });
+          }
+          raw++;
+          if (state.explode > 0 || shouldEmit(r.id, x+dx, y+dy, z-1)) {
+            let n = faceNormal(dn[k]); if (n[2] > 0) n = [-n[0],-n[1],-n[2]];
+            faces.push({ pts:dn[k], n, col });
+          }
+        }
+      }
+    }
+
+    const red = Math.round((1 - faces.length / Math.max(1, raw)) * 100);
+    document.getElementById('st-cells').textContent = cellCount;
+    document.getElementById('st-raw').textContent = raw;
+    document.getElementById('st-shell').textContent = faces.length;
+    document.getElementById('st-red').textContent = `${red}%`;
+    document.getElementById('st-bar').style.width = `${red}%`;
+    document.getElementById('hyw-code').textContent = p.hyw;
+    document.getElementById('room-legend').innerHTML = p.rooms.map(r => {
+      const c = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      return `<span><span class="sw" style="background:rgb(${c[0]},${c[1]},${c[2]})"></span>${r.name} (${r.cells.length})</span>`;
+    }).join('');
+    document.getElementById('badge').textContent = `12×8 (3–4–5) · ${cellCount} cells · ${red}% dissolved · 0 gaps`;
+    return faces;
+  }
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(r.width * dpr));
+    canvas.height = Math.max(1, Math.floor(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    const w = r.width, h = r.height;
+    ctx.clearRect(0, 0, w, h);
+    const faces = build();
+    const cy=Math.cos(state.yaw), sy=Math.sin(state.yaw);
+    const cp=Math.cos(state.pitch), sp=Math.sin(state.pitch);
+    const rot = p => {
+      const x1=p[0]*cy - p[1]*sy, y1=p[0]*sy + p[1]*cy;
+      return [x1, y1*cp - p[2]*sp, y1*sp + p[2]*cp];
+    };
+    const camD = 22;
+    const proj = p => {
+      const rp = rot(p);
+      if (state.view !== 'iso') {
+        const sc = 28 * state.zoom;
+        return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, camD - rp[1]];
+      }
+      const d = Math.max(2, camD - rp[1]);
+      const sc = (640 * state.zoom) / d;
+      return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, d];
+    };
+    const light = [0.42, -0.52, 0.74];
+    const isLight = document.documentElement.classList.contains('light');
+    const edge = isLight ? 'rgba(15,23,42,0.52)' : 'rgba(15,23,42,0.75)';
+    const sorted = faces.map(f => {
+      const pts = f.pts.map(proj);
+      const avgD = pts.reduce((s,q)=>s+q[2],0)/pts.length;
+      const rn = rot(f.n);
+      const shade = Math.max(0, rn[0]*light[0] + rn[1]*(-light[1]) + rn[2]*light[2]);
+      return { f, pts, avgD, shade };
+    }).sort((a,b) => b.avgD - a.avgD);
+
+    const alpha = state.dissolve ? 0.94 : 0.72;
+    for (const it of sorted) {
+      const c = it.f.col, lit = 0.50 + it.shade * 0.55;
+      ctx.beginPath();
+      it.pts.forEach((q,i) => i===0 ? ctx.moveTo(q[0],q[1]) : ctx.lineTo(q[0],q[1]));
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${Math.min(255,Math.round(c[0]*lit))},${Math.min(255,Math.round(c[1]*lit))},${Math.min(255,Math.round(c[2]*lit))},${alpha})`;
+      ctx.fill();
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => { state.drag=true; state.lx=e.clientX; state.ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!state.drag) return;
+    if (state.view !== 'iso') { state.view='iso'; document.querySelectorAll('.view-btn').forEach(b=>b.dataset.active=String(b.dataset.view==='iso')); }
+    state.yaw += (e.clientX - state.lx)*0.008;
+    state.pitch = Math.max(-1.56, Math.min(1.56, state.pitch + (e.clientY - state.ly)*0.008));
+    state.lx = e.clientX; state.ly = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => state.drag=false);
+  canvas.addEventListener('pointercancel', () => state.drag=false);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.5, Math.min(2.2, state.zoom*(e.deltaY>0?0.92:1.08))); draw(); }, { passive: false });
+
+  document.querySelectorAll('.prog-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.prog-btn').forEach(b=>b.dataset.active='false');
+    btn.dataset.active='true'; state.prog=btn.dataset.prog; draw();
+  }));
+  document.getElementById('btn-dissolve').addEventListener('click', e => {
+    state.dissolve = !state.dissolve; e.currentTarget.dataset.active=String(state.dissolve); draw();
+  });
+  document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => {
+    state.view=btn.dataset.view;
+    document.querySelectorAll('.view-btn').forEach(b=>b.dataset.active=String(b.dataset.view===state.view));
+    if (state.view==='iso') { state.yaw=-0.68; state.pitch=0.52; }
+    else if (state.view==='plan') { state.yaw=0; state.pitch=Math.PI/2; }
+    else { state.yaw=-Math.PI/4; state.pitch=0; }
+    draw();
+  }));
+  document.getElementById('sl-exp').addEventListener('input', e => { state.explode=+e.target.value; document.getElementById('v-exp').textContent=`${state.explode}%`; draw(); });
+  document.getElementById('sl-belt').addEventListener('input', e => { state.belt=+e.target.value; document.getElementById('v-belt').textContent=state.belt.toFixed(1); draw(); });
+  document.getElementById('sl-cap').addEventListener('input', e => { state.cap=+e.target.value; document.getElementById('v-cap').textContent=state.cap.toFixed(1); draw(); });
+  document.getElementById('btn-theme').addEventListener('click', e => {
+    const isLight = document.documentElement.classList.toggle('light');
+    e.currentTarget.textContent = isLight ? 'Dark Mode' : 'Light Mode'; draw();
+  });
+  window.addEventListener('resize', () => { resize(); draw(); });
+
+  resize(); draw();
+})();
+</script>
+</body>
+</html>

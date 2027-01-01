@@ -175,6 +175,90 @@ module Hygrid3D =
     let private edgeNbrHorizontal = [| (-2, 1); (0, 2); (2, 1); (2, -1); (0, -2); (-2, -1) |]
     let private edgeNbrVertical   = [| (1, -2); (2, 0); (1, 2); (-1, 2); (-2, 0); (-1, -2) |]
 
+    let private floorDiv2 v = if v >= 0 then v / 2 else (v - 1) / 2
+
+    /// <summary>
+    /// Lossless pure-integer bijection from core <see cref="Hexel.Hxl"/> (2,0)/(1,2) coordinates
+    /// onto the 12x8 3D/fabrication lattice: (0,8)/(9,4) for <c>Horizontal</c> and (8,0)/(4,9) for <c>Vertical</c>.
+    /// </summary>
+    let toHex12x8Center (sqn: Hexel.Sqn) (hxl: Hexel.Hxl) : int * int =
+        let x, y, _ = Hexel.hxlCrd hxl
+        match sqn with
+        | Hexel.Horizontal -> floorDiv2 (9 * x), 4 * y
+        | Hexel.Vertical -> 4 * x, floorDiv2 (9 * y)
+
+    /// <summary>
+    /// Pure-integer 12x8 hexagon corner vertices (area 72, exact 3-4-5 slanted edges) for a <see cref="Hexel.Hxl"/>.
+    /// For <c>Horizontal</c> (flat-top), centered at (0,0) this is (-6,0)-(-3,4)-(3,4)-(6,0)-(3,-4)-(-3,-4).
+    /// For <c>Vertical</c> (pointy-top), it is the exact transpose.
+    /// </summary>
+    let hex12x8Polygon (sqn: Hexel.Sqn) (hxl: Hexel.Hxl) : (int * int)[] =
+        let cx, cy = toHex12x8Center sqn hxl
+        match sqn with
+        | Hexel.Horizontal ->
+            [| (cx - 6, cy); (cx - 3, cy + 4); (cx + 3, cy + 4); (cx + 6, cy); (cx + 3, cy - 4); (cx - 3, cy - 4) |]
+        | Hexel.Vertical ->
+            [| (cx, cy - 6); (cx + 4, cy - 3); (cx + 4, cy + 3); (cx, cy + 6); (cx - 4, cy + 3); (cx - 4, cy - 3) |]
+
+    /// <summary>
+    /// Dissolves all internal shared walls and floors/ceilings between adjacent cells in a 3D Hygrid cluster
+    /// using the pure-integer 12x8 3-4-5 hexagon footprint (<see cref="hex12x8Polygon"/>).
+    /// </summary>
+    let extractShell12x8 (sqn: Hexel.Sqn) (layerHeight: float) (hxls: Hexel.Hxl[]) : PrismShellResult =
+        let occ = HashSet<int64>()
+        for h in hxls do
+            occ.Add(packHxl3D h) |> ignore
+
+        let edgeNbrs =
+            match sqn with
+            | Hexel.Horizontal -> edgeNbrHorizontal
+            | Hexel.Vertical -> edgeNbrVertical
+
+        let faces = ResizeArray<PrismFace>()
+        let mutable rawCount = 0
+
+        for h in hxls do
+            let x, y, z = Hexel.hxlCrd h
+            let z0 = float z * layerHeight
+            let z1 = z0 + layerHeight
+            let poly = hex12x8Polygon sqn h |> Array.map (fun (px, py) -> float px, float py)
+
+            for i = 0 to 5 do
+                rawCount <- rawCount + 1
+                let dx, dy = edgeNbrs.[i]
+                if not (occ.Contains(packXYZ (x + dx) (y + dy) z)) then
+                    let j = (i + 1) % 6
+                    let x0, y0 = poly.[i]
+                    let x1, y1 = poly.[j]
+                    faces.Add({
+                        Cell = h
+                        Kind = "wall"
+                        Vertices = [| (x0, y0, z0); (x1, y1, z0); (x1, y1, z1); (x0, y0, z1) |]
+                    })
+
+            rawCount <- rawCount + 1
+            if not (occ.Contains(packXYZ x y (z + 1))) then
+                faces.Add({
+                    Cell = h
+                    Kind = "top"
+                    Vertices = poly |> Array.map (fun (px, py) -> (px, py, z1))
+                })
+
+            rawCount <- rawCount + 1
+            if not (occ.Contains(packXYZ x y (z - 1))) then
+                faces.Add({
+                    Cell = h
+                    Kind = "bottom"
+                    Vertices = poly |> Array.rev |> Array.map (fun (px, py) -> (px, py, z0))
+                })
+
+        {
+            CellCount = hxls.Length
+            RawFaceCount = rawCount
+            ShellFaceCount = faces.Count
+            Faces = faces.ToArray()
+        }
+
     /// <summary>
     /// Dissolves all internal shared walls and floors/ceilings between adjacent cells in a 3D Hygrid cluster.
     /// Every cell keeps the exact canonical <see cref="Asxel.Primitives.irregularHexagon"/> footprint in plan.
@@ -327,6 +411,86 @@ module Hygrid3D =
             let n3 = (fx - 2.0, fy + 1.0, zTop)
             let n4 = (fx - 2.0, fy - 1.0, zTop)
             let nTop = (fx, fy + 2.0, zTop)
+
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[3]; topApex; n1 |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[3]; n1; n2 |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[3]; n2; topApex |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[0]; topApex; n4 |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[0]; n4; n3 |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[0]; n3; topApex |] })
+
+            // 3. Three Edge Tetrahedron connectors over the 3 unique shared edges
+            let addTet a b c d =
+                facets.Add({ Part = EdgeTetrahedron; Vertices = [| a; b; c |] })
+                facets.Add({ Part = EdgeTetrahedron; Vertices = [| a; c; d |] })
+                facets.Add({ Part = EdgeTetrahedron; Vertices = [| a; d; b |] })
+                facets.Add({ Part = EdgeTetrahedron; Vertices = [| b; d; c |] })
+
+            addTet vTop.[1] vTop.[2] topApex nTop
+            addTet vTop.[2] vTop.[3] topApex n1
+            addTet vTop.[3] vTop.[4] topApex n2
+
+        facets.ToArray()
+
+    /// <summary>
+    /// Computes the exact 1/3 + 1/3 + 1/3 cap-slab volume breakdown for one Horizontal 12x8
+    /// Hygrid cell (area = 72.0, 3-4-5 slanted edges) with cap height <paramref name="hCap"/>.
+    /// </summary>
+    let compositeCapVolumes12x8 (hCap: float) : float * float * float * float =
+        let v = [|
+            (-6.0,  0.0, 0.0); (-3.0,  4.0, 0.0); ( 3.0,  4.0, 0.0)
+            ( 6.0,  0.0, 0.0); ( 3.0, -4.0, 0.0); (-3.0, -4.0, 0.0)
+        |]
+        let a = (0.0, 0.0, hCap)
+        let vPrimary =
+            Array.init 6 (fun i -> tetVolume (0.0, 0.0, 0.0) v.[i] v.[(i + 1) % 6] a)
+            |> Array.sum
+        let vVertex =
+            tetVolume v.[3] a ( 9.0,  4.0, hCap) ( 9.0, -4.0, hCap)
+            + tetVolume v.[0] a (-9.0,  4.0, hCap) (-9.0, -4.0, hCap)
+        let vEdge =
+            tetVolume v.[1] v.[2] a (0.0,  8.0, hCap)
+            + tetVolume v.[2] v.[3] a (9.0,  4.0, hCap)
+            + tetVolume v.[3] v.[4] a (9.0, -4.0, hCap)
+        (vPrimary, vVertex, vEdge, vPrimary + vVertex + vEdge)
+
+    /// <summary>
+    /// Builds the composite 3-part faceted 12x8 Hygrid honeycomb facets for a set of Horizontal
+    /// <see cref="Hexel.Hxl"/> cells with belt height <paramref name="hBelt"/> and cap height <paramref name="hCap"/>.
+    /// </summary>
+    let buildCompositeHoneycomb12x8 (hBelt: float) (hCap: float) (hxls: Hexel.Hxl[]) : CompositeFacet[] =
+        let step = hBelt + 2.0 * hCap
+        let facets = ResizeArray<CompositeFacet>()
+        let baseHex = [| (-6.0, 0.0); (-3.0, 4.0); (3.0, 4.0); (6.0, 0.0); (3.0, -4.0); (-3.0, -4.0) |]
+
+        for h in hxls do
+            let cx, cy = toHex12x8Center Hexel.Sqn.HRCWNN h
+            let _, _, z = Hexel.hxlCrd h
+            let fx, fy = float cx, float cy
+            let zMid = float z * step
+            let z0 = zMid - hBelt * 0.5
+            let z1 = zMid + hBelt * 0.5
+            let zTop = z1 + hCap
+            let zBot = z0 - hCap
+
+            let vBot = baseHex |> Array.map (fun (px, py) -> fx + px, fy + py, z0)
+            let vTop = baseHex |> Array.map (fun (px, py) -> fx + px, fy + py, z1)
+            let topApex = (fx, fy, zTop)
+            let botApex = (fx, fy, zBot)
+
+            // 1. Primary faceted Hygrid crystal (6 walls + 6 top + 6 bottom triangles)
+            for i = 0 to 5 do
+                let j = (i + 1) % 6
+                facets.Add({ Part = PrimaryCrystal; Vertices = [| vBot.[i]; vBot.[j]; vTop.[j]; vTop.[i] |] })
+                facets.Add({ Part = PrimaryCrystal; Vertices = [| topApex; vTop.[i]; vTop.[j] |] })
+                facets.Add({ Part = PrimaryCrystal; Vertices = [| botApex; vBot.[j]; vBot.[i] |] })
+
+            // 2. Two Vertex Bipyramid lower halves on the upper cap interface (exact 1:2 ratio)
+            let n1 = (fx + 9.0, fy + 4.0, zTop)
+            let n2 = (fx + 9.0, fy - 4.0, zTop)
+            let n3 = (fx - 9.0, fy + 4.0, zTop)
+            let n4 = (fx - 9.0, fy - 4.0, zTop)
+            let nTop = (fx, fy + 8.0, zTop)
 
             facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[3]; topApex; n1 |] })
             facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[3]; n1; n2 |] })

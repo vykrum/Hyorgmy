@@ -14,5 +14,6 @@
     <Compile Include="Tessellation.fs" />
     <Compile Include="Fold.fs" />
     <Compile Include="Hygrid3D.fs" />
+    <Compile Include="Dodecahedron.fs" />
   </ItemGroup>
 </Project>
