@@ -137,3 +137,36 @@ let ``All rigid Tessellation strategies produce deterministic 0-45-90 crease gra
         // Every retained rigid strategy uses strictly 0°/45°/90° integer box-pleat edges
         for KeyValue(e, _) in g1.Edges do
             Assert.True((tryOctant e.A e.B).IsSome, sprintf "Strategy %s emitted non-octant edge (%d,%d)->(%d,%d)" strat.Id e.A.X e.A.Y e.B.X e.B.Y)
+
+[<Theory>]
+[<InlineData(0.0)>]
+[<InlineData(0.35)>]
+[<InlineData(0.65)>]
+[<InlineData(0.9)>]
+let ``Stacked 3D Miura cellular block stays rigid and shares exact inter-layer ridges`` (t: float) =
+    let th = t * (System.Math.PI / 2.0)
+    let block = Fold.solveStackedMiura 3 4 5 th
+    let sub (a: Fold.Vec3) (b: Fold.Vec3) : Fold.Vec3 =
+        { X = a.X - b.X; Y = a.Y - b.Y; Z = a.Z - b.Z }
+    let sqrt2 = System.Math.Sqrt(2.0)
+
+    Assert.Equal(3 * 4 * 5, block.Panels.Length)
+
+    // Every single panel across all layers keeps exact edge lengths and 45°/135° angles
+    for (_, p) in block.Panels do
+        let u = sub p.P1 p.P0
+        let v = sub p.P3 p.P0
+        Assert.InRange(abs (Fold.norm u - 1.0), 0.0, 1e-9)
+        Assert.InRange(abs (Fold.norm v - sqrt2), 0.0, 1e-9)
+        let ang = Fold.angleDeg u v
+        Assert.InRange(min (abs (ang - 45.0)) (abs (ang - 135.0)), 0.0, 1e-9)
+
+    // Adjacent layers meet with 0.000000 gap along every shared ridge line
+    for l = 0 to block.Layers - 2 do
+        for r = 0 to block.Rows do
+            for c = 0 to block.Cols do
+                let isShared = (l + c) % 2 = 1
+                if isShared then
+                    let pA = block.Vertices.[l].[r].[c]
+                    let pB = block.Vertices.[l + 1].[r].[c]
+                    Assert.InRange(Fold.norm (sub pA pB), 0.0, 1e-9)

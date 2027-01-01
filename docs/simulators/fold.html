@@ -251,7 +251,8 @@
     </header>
 
     <div class="tabs" role="tablist">
-      <button class="mode-btn" data-mode="sheet" data-active="true">Rigid Sheet (Rows × Cols)</button>
+      <button class="mode-btn" data-mode="stacked" data-active="true">Stacked 3D Miura (X·Y·Z)</button>
+      <button class="mode-btn" data-mode="sheet" data-active="false">Single Rigid Sheet</button>
       <button class="mode-btn" data-mode="cluster" data-active="false">3-Hexagon Hygrid Cluster</button>
       <button class="mode-btn" data-mode="vertex" data-active="false">Single Degree-4 Vertex</button>
     </div>
@@ -286,6 +287,13 @@
           </div>
 
           <div id="sheet-controls" style="display:flex; flex-direction:column; gap:10px;">
+            <label id="layers-wrap" class="slider">
+              <div class="row">
+                <span>Layers (Z stack)</span>
+                <span id="val-layers" class="mono">3</span>
+              </div>
+              <input id="sl-layers" type="range" min="1" max="5" step="1" value="3" />
+            </label>
             <label class="slider">
               <div class="row">
                 <span>Rows</span>
@@ -300,6 +308,12 @@
               </div>
               <input id="sl-cols" type="range" min="2" max="10" step="1" value="6" />
             </label>
+          </div>
+
+          <div id="bounds-box" class="formula" style="display:flex; justify-content:space-between; gap:8px;">
+            <span>X: <strong id="bx-x" class="mono">0.00</strong></span>
+            <span>Y: <strong id="bx-y" class="mono">0.00</strong></span>
+            <span>Z: <strong id="bx-z" class="mono">0.00</strong></span>
           </div>
 
           <div>
@@ -454,9 +468,75 @@
     };
   }
 
+  function solveStackedMiura(layers, rows, cols, thetaRad) {
+    const th = Math.max(0, Math.min(Math.PI / 2 - 1e-4, thetaRad));
+    const a = Math.SQRT2, b = 1.0, sa = Math.SQRT2 / 2, ca = Math.SQRT2 / 2;
+    const sinPsi = Math.sin(th) * sa;
+    const cosPsi = Math.sqrt(Math.max(0, 1 - sinPsi * sinPsi));
+    const dx = b * cosPsi, dz = b * sinPsi;
+    const vx = a * ca / Math.max(1e-12, cosPsi);
+    const vy = Math.sqrt(Math.max(0, a * a - vx * vx));
+
+    const totalX = cols * dx + vx;
+    const totalY = rows * vy;
+    const totalZ = layers * dz;
+    const cx = totalX * 0.5, cy = totalY * 0.5, cz = totalZ * 0.5;
+
+    const palette = ['--panel-1', '--panel-2', '--panel-3', '--panel-4'];
+    const panels = [];
+    const creases = [];
+    let u0 = null, v0 = null;
+
+    for (let l = 0; l < layers; l++) {
+      const verts = [];
+      for (let r = 0; r <= rows; r++) {
+        const row = [];
+        const xZig = (r % 2 === 0) ? 0 : vx;
+        const y = r * vy - cy;
+        for (let c = 0; c <= cols; c++) {
+          const x = c * dx + xZig - cx;
+          const z = l * dz + ((l + c) % 2 === 0 ? 0 : dz) - cz;
+          row.push([x, y, z]);
+        }
+        verts.push(row);
+      }
+      if (l === 0) {
+        u0 = sub(verts[0][1], verts[0][0]);
+        v0 = sub(verts[1][0], verts[0][0]);
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p0 = verts[r][c], p1 = verts[r][c+1], p2 = verts[r+1][c+1], p3 = verts[r+1][c];
+          const n = norm(cross(sub(p1, p0), sub(p3, p0)));
+          panels.push({
+            pts: [p0, p1, p2, p3],
+            n,
+            color: palette[l % palette.length],
+          });
+        }
+      }
+      // Shared ridge creases along layers
+      for (let r = 1; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          creases.push({ a: verts[r][c], b: verts[r][c+1], kind: ((l + c) % 2 === 0) ? 'M' : 'V' });
+        }
+      }
+    }
+    const ang0 = angleDeg(u0, v0);
+    return {
+      panels, creases,
+      lenB: len(u0), lenA: len(v0),
+      sectors: [ang0, 180 - ang0, ang0, 180 - ang0],
+      bounds: { x: totalX, y: totalY, z: totalZ },
+    };
+  }
+
   function buildScene(mode, st) {
+    if (mode === 'stacked') {
+      return solveStackedMiura(state.layers, state.rows, state.cols, state.progress * (Math.PI / 2));
+    }
     if (mode === 'sheet') {
-      return solveRigidSheet(state.rows, state.cols, state.progress * (Math.PI / 2));
+      return solveStackedMiura(1, state.rows, state.cols, state.progress * (Math.PI / 2));
     }
     const { e1, e2, e3, e4 } = st;
     const panels = [];
@@ -502,15 +582,16 @@
 
   // --- UI State (static by default — no auto-rotate or auto-play) ---
   const state = {
-    mode: 'sheet',
+    mode: 'stacked',
+    layers: 3,
     rows: 4,
     cols: 6,
-    progress: 0.50,
+    progress: 0.58,
     playing: false,
     dir: 1,
     showCreases: true,
     yaw: -0.62,
-    pitch: 0.58,
+    pitch: 0.52,
     zoom: 1.0,
     dragging: false,
     lastX: 0,
@@ -557,11 +638,13 @@
     // Update live telemetry
     const psiDeg = psi * 180 / Math.PI;
     document.getElementById('val-fold').textContent = `${Math.round(state.progress * 100)}%`;
-    document.getElementById('badge').textContent = state.mode === 'sheet'
-      ? `${state.rows}×${state.cols} rigid sheet · ${Math.round(state.progress * 100)}% folded`
-      : `ψ = ${psiDeg.toFixed(1)}° · ${Math.round(state.progress * 100)}% folded`;
+    document.getElementById('badge').textContent = state.mode === 'stacked'
+      ? `${state.layers}×${state.rows}×${state.cols} stacked Miura · ${Math.round(state.progress * 100)}%`
+      : state.mode === 'sheet'
+        ? `${state.rows}×${state.cols} rigid sheet · ${Math.round(state.progress * 100)}% folded`
+        : `ψ = ${psiDeg.toFixed(1)}° · ${Math.round(state.progress * 100)}% folded`;
 
-    if (state.mode === 'sheet') {
+    if (state.mode === 'sheet' || state.mode === 'stacked') {
       document.getElementById('k-1').textContent = 'Edge |b| (straight)';
       document.getElementById('k-2').textContent = 'Edge |a| (45° diag)';
       document.getElementById('st-f1').textContent = scene.lenB.toFixed(4);
@@ -570,7 +653,12 @@
       document.getElementById('st-s2').textContent = `${scene.sectors[1].toFixed(2)}°`;
       document.getElementById('st-s3').textContent = `${scene.sectors[2].toFixed(2)}°`;
       document.getElementById('st-s4').textContent = `${scene.sectors[3].toFixed(2)}°`;
+      document.getElementById('bounds-box').style.display = 'flex';
+      document.getElementById('bx-x').textContent = scene.bounds.x.toFixed(2);
+      document.getElementById('bx-y').textContent = scene.bounds.y.toFixed(2);
+      document.getElementById('bx-z').textContent = scene.bounds.z.toFixed(2);
     } else {
+      document.getElementById('bounds-box').style.display = 'none';
       document.getElementById('k-1').textContent = 'Mountain (E₁ / 0°)';
       document.getElementById('k-2').textContent = 'Valley (E₃ / 180°)';
       document.getElementById('st-f1').textContent = `${st.fold1Deg.toFixed(1)}°`;
@@ -581,8 +669,10 @@
       document.getElementById('st-s4').textContent = `${st.sectors[3].toFixed(2)}°`;
     }
 
-    const camDist = state.mode === 'sheet' ? Math.max(11, Math.max(state.rows, state.cols) * 2.1) : 11;
-    const fov = (state.mode === 'sheet' ? 680 : 660) * state.zoom;
+    const camDist = (state.mode === 'sheet' || state.mode === 'stacked')
+      ? Math.max(11.5, Math.max(state.rows, state.cols, state.layers * 1.4) * 2.1)
+      : 11;
+    const fov = (state.mode === 'sheet' || state.mode === 'stacked' ? 680 : 660) * state.zoom;
     const cx = w / 2, cy = h / 2;
 
     const proj = p => {
@@ -680,6 +770,10 @@
     e.currentTarget.textContent = state.playing ? 'Pause' : 'Play Fold';
   });
 
+  document.getElementById('sl-layers').addEventListener('input', e => {
+    state.layers = parseInt(e.target.value, 10);
+    document.getElementById('val-layers').textContent = state.layers;
+  });
   document.getElementById('sl-rows').addEventListener('input', e => {
     state.rows = parseInt(e.target.value, 10);
     document.getElementById('val-rows').textContent = state.rows;
@@ -708,7 +802,8 @@
       document.querySelectorAll('.mode-btn').forEach(b => b.dataset.active = 'false');
       btn.dataset.active = 'true';
       state.mode = btn.dataset.mode;
-      document.getElementById('sheet-controls').style.display = state.mode === 'sheet' ? 'flex' : 'none';
+      document.getElementById('sheet-controls').style.display = (state.mode === 'sheet' || state.mode === 'stacked') ? 'flex' : 'none';
+      document.getElementById('layers-wrap').style.display = state.mode === 'stacked' ? 'flex' : 'none';
     });
   });
 
