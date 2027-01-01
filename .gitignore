@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+.vscode/
+.ionide/
+*.user
+*.suo
+*.tmp
+*.log
+TestResults/
+.DS_Store
+Thumbs.db

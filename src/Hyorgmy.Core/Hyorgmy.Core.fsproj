@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hywe.Core" Version="2026.12.31" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="Crease.fs" />
+    <Compile Include="Kawasaki.fs" />
+    <Compile Include="Tessellation.fs" />
+  </ItemGroup>
+</Project>
