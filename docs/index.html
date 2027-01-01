@@ -177,11 +177,10 @@
     <h2>Tessellation Pattern Explorer (<code>Tessellation.fs</code>)</h2>
     <div class="explorer">
       <div class="explorer-bar">
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
           <button class="pat-btn" data-pat="bisected" data-active="true">Bisected Hygrid</button>
           <button class="pat-btn" data-pat="miura-herringbone" data-active="false">Miura-Herringbone</button>
-          <button class="pat-btn" data-pat="waterbomb" data-active="false">Waterbomb Radial</button>
-          <button class="pat-btn" data-pat="diamond-twist" data-active="false">Diamond Twist</button>
+          <span class="tag live" style="margin-left:4px;">Rigid · 0.0000% stretch</span>
         </div>
         <span style="font-size:0.75rem; color:var(--muted); font-family:ui-monospace, monospace;">Full multi-row × multi-column Hygrid sheet</span>
       </div>
@@ -217,6 +216,10 @@
       </div>
     </div>
 
+    <p style="font-size:0.82rem; color:var(--muted); margin:10px 2px 0;">
+      <strong>Removed non-rigid prototypes:</strong> <em>Waterbomb Radial</em> (pinned-rim 6-spoke pyramid stretches radial edges unless converted to a gusseted Ron Resch mesh) and <em>Diamond Twist</em> (flat-rimmed square/diamond twists are overconstrained per Evans et al. 2015). Only verified zero-stretch rigid strategies remain.
+    </p>
+
     <h2>Core F# Modules</h2>
     <table>
       <thead>
@@ -225,7 +228,7 @@
       <tbody>
         <tr><td><code>Crease.fs</code></td><td>Integer <code>2x</code> crease graph (<code>M/V/U/B</code>) from <code>Hywe.Core</code> <code>Coxel</code>s</td><td>Strict <code>0° / 45° / 90°</code> octants</td></tr>
         <tr><td><code>Kawasaki.fs</code></td><td>Exact integer-octant Kawasaki &amp; Maekawa vertex analysis</td><td>Zero floating-point drift</td></tr>
-        <tr><td><code>Tessellation.fs</code></td><td>Pluggable strategies: <code>bisected</code>, <code>miuraHerringbone</code>, <code>waterbomb</code>, <code>diamondTwist</code></td><td>100% deterministic M/V assignment</td></tr>
+        <tr><td><code>Tessellation.fs</code></td><td>Strictly rigid strategies: <code>bisected</code>, <code>miuraHerringbone</code></td><td>Pure <code>0°/45°/90°</code>, zero-stretch</td></tr>
         <tr><td><code>Fold.fs</code></td><td>Closed-form 1-DOF rigid kinematics for degree-4 vertex</td><td>Sector error &lt; <code>1e-9°</code> across <code>ψ ∈ [0, π/2]</code></td></tr>
       </tbody>
     </table>
@@ -238,7 +241,7 @@
       <tbody>
         <tr><td>Origami Kinematics</td><td>Closed-form vertex + 3-hex cluster + pleated strip simulator</td><td style="color:var(--ok);">Done</td></tr>
         <tr><td>FCC 3D Substrate</td><td><code>packXYZ</code> (21/21/21-bit <code>int64</code>), <code>Q24_3D</code> rotations, opposing-face shell dissolution</td><td style="color:var(--warn);">Next</td></tr>
-        <tr><td>Tessellation Library</td><td>Pluggable crease strategies: Bisected, Miura, Waterbomb, Diamond Twist</td><td style="color:var(--ok);">Done</td></tr>
+        <tr><td>Tessellation Library</td><td>Strictly rigid strategies: Bisected Hygrid &amp; Miura-Herringbone (non-rigid prototypes pruned)</td><td style="color:var(--ok);">Done</td></tr>
         <tr><td>Hyblood Integration</td><td>Global <code>M/V</code> assignment &amp; foldability metrics via <code>PatchHandoff</code></td><td style="color:var(--muted);">Planned</td></tr>
       </tbody>
     </table>
@@ -310,7 +313,7 @@
       const META = {
         'bisected': {
           name: 'Bisected Hygrid',
-          desc: 'Splits both 90° corners into 45° + 45° for exact Kawasaki/Maekawa flat-foldable degree-4 vertices (3M + 1V).',
+          desc: 'Splits both 90° corners into 45° + 45°. Rigid 1-DOF trapezoid accordion with exact Kawasaki/Maekawa vertices (3M + 1V).',
           oct: 'Box-pleat check: 100% pure 0° / 45° / 90° integer creases',
           build() {
             const e = buildBase();
@@ -324,7 +327,7 @@
         },
         'miura-herringbone': {
           name: 'Miura-Herringbone',
-          desc: 'Adds the two parallel interior creases across each cell’s flat edges for alternating M/V corrugation.',
+          desc: 'Adds parallel flat-edge creases for a rigid 1-DOF biaxially collapsing parallelogram sheet (Fold.solveRigidSheet).',
           oct: 'Box-pleat check: 100% pure 0° / 45° / 90° integer creases',
           build() {
             const e = buildBase();
@@ -340,42 +343,6 @@
               if (o === 0 || o === 2 || o === 4 || o === 6) v.kind = 'M';
               else v.kind = (Math.abs((v.a[0]+v.a[1]+v.b[0]+v.b[1])/2) % 2 === 0) ? 'M' : 'V';
             }
-            return e;
-          }
-        },
-        'waterbomb': {
-          name: 'Waterbomb Radial',
-          desc: 'Connects each cell center to all 6 perimeter vertices with alternating M/V spokes so cells pop into pyramids/bowls.',
-          oct: 'Note: radial spokes include off-octant angles (non-box-pleat)',
-          build() {
-            const e = buildBase();
-            for (const [hx, hy] of cells) {
-              const p = hexVerts2x(hx, hy);
-              const c = [2*hx, 2*hy];
-              p.forEach((v, i) => setE(e, c, v, i % 2 === 0 ? 'M' : 'V'));
-            }
-            for (const v of e.values()) if (v.kind === 'U') v.kind = 'V';
-            return e;
-          }
-        },
-        'diamond-twist': {
-          name: 'Diamond Twist',
-          desc: 'Inserts a centered 45° integer diamond inside every Hygrid hexagon with 0°/90° spokes (pure box-pleat angles).',
-          oct: 'Box-pleat check: 100% pure 0° / 45° / 90° integer creases',
-          build() {
-            const e = buildBase();
-            for (const [hx, hy] of cells) {
-              const p = hexVerts2x(hx, hy);
-              const cx = 2*hx, cy = 2*hy;
-              const dW=[cx-1,cy], dN=[cx,cy+1], dE=[cx+1,cy], dS=[cx,cy-1];
-              setE(e, dW, dN, 'M'); setE(e, dN, dE, 'M'); setE(e, dE, dS, 'M'); setE(e, dS, dW, 'M');
-              setE(e, dW, p[0], 'V'); setE(e, dE, p[3], 'V');
-              setE(e, dW, p[1], 'V'); setE(e, dW, p[5], 'V');
-              setE(e, dE, p[2], 'V'); setE(e, dE, p[4], 'V');
-              setE(e, dN, p[1], 'M'); setE(e, dN, p[2], 'M');
-              setE(e, dS, p[4], 'M'); setE(e, dS, p[5], 'M');
-            }
-            for (const v of e.values()) if (v.kind === 'U') v.kind = 'V';
             return e;
           }
         }
@@ -445,41 +412,28 @@
         const faces = [];
         const lines = [];
         if (id === 'bisected') {
-          // True Bisected Hygrid sheet: every hexagon splits into 2 trapezoids along its horizontal bisector.
-          // Folding alternately along the horizontal rows (±psi) creates a wide architectural trapezoid accordion!
-          const s = 0.30;
-          const psi = t * (Math.PI * 0.42);
+          // Exact isometric rigid trapezoid accordion: equal scale k = 2*s on X, Y, Z => 0.0000% stretch!
+          const s = 0.28, k = 2 * s;
+          const psi = t * (Math.PI * 0.44);
           const cosP = Math.cos(psi), sinP = Math.sin(psi);
-          // Map y linearly onto alternating pleated accordion (exact rigid edge lengths!)
-          const yFold = y => {
-            const k = Math.floor(y);
-            const frac = y - k;
-            const yBase = k * cosP;
-            const even = Math.abs(k) % 2 === 0;
-            return yBase + frac * cosP;
-          };
+          const yFold = y => Math.floor(y) * cosP + (y - Math.floor(y)) * cosP;
           const zFold = y => {
-            const k = Math.floor(y);
-            const frac = y - k;
-            const even = Math.abs(k) % 2 === 0;
-            return (even ? frac : (1 - frac)) * sinP;
+            const fl = Math.floor(y), frac = y - fl;
+            return (Math.abs(fl) % 2 === 0 ? frac : (1 - frac)) * sinP;
           };
           const mapPt = (x2, y2) => {
-            const y1 = y2 * 0.5; // 1x unit height rows
-            return [x2 * s, (yFold(y1) - 0.5) * 0.62, (zFold(y1) - 0.5 * sinP) * 0.95];
+            const y1 = y2 * 0.5;
+            return [x2 * s, (yFold(y1) - 0.5 * cosP) * k, (zFold(y1) - 0.5 * sinP) * k];
           };
           cells.forEach(([hx, hy]) => {
             const p = hexVerts2x(hx, hy);
-            const topTrap = [p[0], p[1], p[2], p[3]].map(([x,y]) => mapPt(x, y));
-            const botTrap = [p[0], p[3], p[4], p[5]].map(([x,y]) => mapPt(x, y));
-            faces.push({ pts: topTrap, col: [59,130,246] });
-            faces.push({ pts: botTrap, col: [167,139,250] });
-            // Horizontal valley bisector + mountain top/bottom ridges
+            faces.push({ pts: [p[0], p[1], p[2], p[3]].map(([x,y]) => mapPt(x, y)), col: [59,130,246] });
+            faces.push({ pts: [p[0], p[3], p[4], p[5]].map(([x,y]) => mapPt(x, y)), col: [167,139,250] });
             lines.push({ a: mapPt(p[0][0], p[0][1]), b: mapPt(p[3][0], p[3][1]), k: 'V' });
             lines.push({ a: mapPt(p[1][0], p[1][1]), b: mapPt(p[2][0], p[2][1]), k: 'M' });
           });
-        } else if (id === 'miura-herringbone') {
-          // True continuous 5×7 biaxially collapsing Miura-ori parallelogram sheet (Fold.solveRigidSheet)
+        } else {
+          // Exact continuous 5×7 biaxially collapsing Miura-ori parallelogram sheet (Fold.solveRigidSheet)
           const rows = 5, cols = 7;
           const th = t * (Math.PI / 2 - 1e-3);
           const a = Math.SQRT2, b = 1.0, sa = Math.SQRT2/2, ca = Math.SQRT2/2;
@@ -499,40 +453,6 @@
           for (let r=0; r<rows; r++) for (let c=1; c<cols; c++) {
             lines.push({ a:V[r][c], b:V[r+1][c], k: ((r+c)%2===0 ? 'M' : 'V') });
           }
-        } else if (id === 'waterbomb') {
-          // Full 20-cell Hygrid sheet popping every cell center along ±Z into alternating pyramids/bowls
-          const s = 0.30;
-          cells.forEach(([hx, hy]) => {
-            const p = hexVerts2x(hx, hy).map(([x,y]) => [x*s, y*s, 0]);
-            const alt = ((Math.abs(hx/2) + Math.abs(hy)) % 2 === 0) ? 1 : -1;
-            const apex = [2*hx*s, 2*hy*s, alt * t * 1.15];
-            for (let i=0; i<6; i++) {
-              const j = (i+1)%6;
-              faces.push({ pts: [apex, p[i], p[j]], col: alt > 0 ? (i%2===0 ? [59,130,246] : [16,185,129]) : (i%2===0 ? [245,158,11] : [167,139,250]) });
-              lines.push({ a: apex, b: p[i], k: i%2===0 ? 'M' : 'V' });
-            }
-          });
-        } else {
-          // Full 20-cell Hygrid Diamond Twist sheet
-          const s = 0.30;
-          const rot = t * (Math.PI / 3);
-          const lift = t * 0.85;
-          cells.forEach(([hx, hy]) => {
-            const cx = 2*hx*s, cy = 2*hy*s;
-            const p = hexVerts2x(hx, hy).map(([x,y]) => [x*s, y*s, 0]);
-            const rawD = [[-s,0],[0,s],[s,0],[0,-s]];
-            const d = rawD.map(([x,y]) => [
-              cx + x*Math.cos(rot) - y*Math.sin(rot),
-              cy + x*Math.sin(rot) + y*Math.cos(rot),
-              lift
-            ]);
-            faces.push({ pts: d, col: [245,158,11] });
-            for (let i=0; i<6; i++) {
-              const di = i===0?0 : i===1?1 : i===2?2 : i===3?2 : i===4?3 : 0;
-              faces.push({ pts: [p[i], p[(i+1)%6], d[(di+1)%4], d[di]], col: i%2===0 ? [59,130,246] : [167,139,250] });
-            }
-            for (let i=0; i<4; i++) lines.push({ a: d[i], b: d[(i+1)%4], k: 'M' });
-          });
         }
         return { faces, lines };
       }

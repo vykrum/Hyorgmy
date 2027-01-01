@@ -119,13 +119,13 @@ let ``Multi-row multi-column rigid Hygrid sheet preserves all edge lengths and a
         Assert.InRange(err, 0.0, 1e-9)
 
 [<Fact>]
-let ``All Tessellation strategies produce deterministic box-pleated crease graphs from Coxel`` () =
+let ``All rigid Tessellation strategies produce deterministic 0-45-90 crease graphs from Coxel`` () =
     let sqn = Hexel.Sqn.HRCWNN
     let seed = Hexel.Hxl.AV(0, 0, 0) |> Hexel.hxlVld sqn
     let rooms = Coxel.coxel sqn 0 [| (seed, Coxel.Refid "1.0", Coxel.Count 7, Coxel.Label "Pavilion") |] [||]
     let cxl = rooms.[0]
 
-    Assert.Equal(4, strategies.Length)
+    Assert.Equal(2, strategies.Length)
     for strat in strategies do
         let g1 = fromCoxelWithStrategy strat cxl
         let g2 = fromCoxelWithStrategy strat cxl
@@ -134,7 +134,6 @@ let ``All Tessellation strategies produce deterministic box-pleated crease graph
         // Every non-boundary crease must be assigned M or V
         let unassigned = g1.Edges |> Map.toSeq |> Seq.filter (fun (_, k) -> k = Unassigned) |> Seq.length
         Assert.Equal(0, unassigned)
-        // Diamond twist and Bisected and Miura use strictly 0°/45°/90° integer box-pleat edges
-        if strat.Id <> "waterbomb" then
-            for KeyValue(e, _) in g1.Edges do
-                Assert.True((tryOctant e.A e.B).IsSome, sprintf "Strategy %s emitted non-octant edge (%d,%d)->(%d,%d)" strat.Id e.A.X e.A.Y e.B.X e.B.Y)
+        // Every retained rigid strategy uses strictly 0°/45°/90° integer box-pleat edges
+        for KeyValue(e, _) in g1.Edges do
+            Assert.True((tryOctant e.A e.B).IsSome, sprintf "Strategy %s emitted non-octant edge (%d,%d)->(%d,%d)" strat.Id e.A.X e.A.Y e.B.X e.B.Y)
