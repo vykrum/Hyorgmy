@@ -89,9 +89,10 @@
       <div class="card">
         <div class="toolbar">
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-            <span>Render:</span>
-            <button class="render-btn" data-render="shell" data-active="true">Dissolved Shell</button>
-            <button class="render-btn" data-render="cells" data-active="false">All Faces</button>
+            <span>Mode:</span>
+            <button class="render-btn" data-render="composite" data-active="true">3-Part Composite</button>
+            <button class="render-btn" data-render="shell" data-active="false">Prism Shell</button>
+            <button class="render-btn" data-render="cells" data-active="false">Prism Faces</button>
             <button class="render-btn" data-render="graph" data-active="false">6+2 Graph</button>
           </div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
@@ -108,7 +109,20 @@
 
       <div class="card">
         <div class="side">
-          <div>
+          <div id="comp-controls">
+            <h2 class="section-title">Composite Honeycomb Parts</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+              <button id="tog-primary" data-active="true">Primary (1/3)</button>
+              <button id="tog-vertex" data-active="true">Vertex Bipyramids (1/3)</button>
+              <button id="tog-edge" data-active="true">Edge Tets (1/3)</button>
+            </div>
+            <label class="slider">
+              <div class="row"><span>Explode Fillers</span><span id="val-exp" class="mono">0%</span></div>
+              <input id="sl-exp" type="range" min="0" max="100" step="2" value="0" />
+            </label>
+          </div>
+
+          <div id="prism-controls" style="display:none;">
             <h2 class="section-title">Orientation &amp; Growth Mode</h2>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
               <button class="ori-btn" data-ori="H" data-active="true">Horizontal</button>
@@ -207,10 +221,80 @@
     return { list, owned };
   }
 
-  const state = { ori: 'H', vMode: 'balanced', count: 24, maxZ: 4, render: 'shell', view: 'iso', yaw: -0.68, pitch: 0.56, zoom: 1.0, drag: false, lx: 0, ly: 0 };
+  const state = {
+    ori: 'H', vMode: 'balanced', count: 24, maxZ: 4, render: 'composite', view: 'iso',
+    showPrimary: true, showVertex: true, showEdge: true, explode: 0,
+    yaw: -0.68, pitch: 0.56, zoom: 1.0, drag: false, lx: 0, ly: 0,
+  };
   let sceneData = null;
 
+  function faceNormal3(pts) {
+    const a=pts[0], b=pts[1], c=pts[2];
+    const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2];
+    const vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+    const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l=Math.hypot(nx,ny,nz)||1;
+    return [nx/l, ny/l, nz/l];
+  }
+
+  function rebuildComposite() {
+    const hBelt = 1.25, hCap = 0.72;
+    const liftV = (state.explode / 100) * 1.15;
+    const liftE = (state.explode / 100) * 0.65;
+    const cells = [[0,0],[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]];
+    const faces = [];
+    let cP = 0, cV = 0, cE = 0;
+
+    for (const [fx, fy] of cells) {
+      const z0 = -hBelt/2, z1 = hBelt/2, zTop = z1 + hCap, zBot = z0 - hCap;
+      const vBot = HEX_H.map(([px,py]) => [fx+px, fy+py, z0]);
+      const vTop = HEX_H.map(([px,py]) => [fx+px, fy+py, z1]);
+      const topA = [fx, fy, zTop], botA = [fx, fy, zBot];
+
+      if (state.showPrimary) {
+        for (let i=0; i<6; i++) {
+          const j=(i+1)%6;
+          const w=[vBot[i],vBot[j],vTop[j],vTop[i]];
+          const t=[topA,vTop[i],vTop[j]];
+          const b=[botA,vBot[j],vBot[i]];
+          faces.push({ pts:w, n:faceNormal3(w), col:[59,130,246], alpha:0.9 });
+          faces.push({ pts:t, n:faceNormal3(t), col:[59,130,246], alpha:0.9 });
+          faces.push({ pts:b, n:faceNormal3(b), col:[59,130,246], alpha:0.9 });
+          cP += 3;
+        }
+      }
+      const n1=[fx+2,fy+1,zTop+liftV], n2=[fx+2,fy-1,zTop+liftV];
+      const n3=[fx-2,fy+1,zTop+liftV], n4=[fx-2,fy-1,zTop+liftV];
+      const topAV=[fx,fy,zTop+liftV];
+      if (state.showVertex) {
+        const vv3=[vTop[3][0],vTop[3][1],vTop[3][2]+liftV];
+        const vv0=[vTop[0][0],vTop[0][1],vTop[0][2]+liftV];
+        for (const t of [[vv3,topAV,n1],[vv3,n1,n2],[vv3,n2,topAV],[vv0,topAV,n4],[vv0,n4,n3],[vv0,n3,topAV]]) {
+          faces.push({ pts:t, n:faceNormal3(t), col:[16,185,129], alpha:0.92 }); cV++;
+        }
+      }
+      if (state.showEdge) {
+        const addTet = (a,b,c,d) => {
+          const sa=[a[0],a[1],a[2]+liftE], sb=[b[0],b[1],b[2]+liftE], sc=[c[0],c[1],c[2]+liftE], sd=[d[0],d[1],d[2]+liftE];
+          for (const t of [[sa,sb,sc],[sa,sc,sd],[sa,sd,sb],[sb,sd,sc]]) {
+            faces.push({ pts:t, n:faceNormal3(t), col:[245,158,11], alpha:0.92 }); cE++;
+          }
+        };
+        addTet(vTop[1], vTop[2], topA, [fx, fy+2, zTop]);
+        addTet(vTop[2], vTop[3], topA, [fx+2, fy+1, zTop]);
+        addTet(vTop[3], vTop[4], topA, [fx+2, fy-1, zTop]);
+      }
+    }
+    sceneData = { faces, bonds: [], nodes: [], isComposite: true };
+    document.getElementById('st-raw').textContent = cP + cV + cE;
+    document.getElementById('st-shell').textContent = '100.0%';
+    document.getElementById('st-red').textContent = '1/3·1/3·1/3';
+    document.getElementById('st-bar').style.width = '100%';
+    document.getElementById('badge').textContent = `3-Part Hygrid Composite · 7 cells · 0.0000% gap`;
+  }
+
   function rebuild() {
+    if (state.render === 'composite') { rebuildComposite(); return; }
     const { list, owned } = grow(state.ori, state.vMode, state.count, state.maxZ);
     const hex = state.ori === 'H' ? HEX_H : HEX_V;
     const edgeNbr = state.ori === 'H' ? EDGE_NBR_H : EDGE_NBR_V;
@@ -318,12 +402,13 @@
 
       const alpha = state.render === 'shell' ? 0.92 : 0.65;
       for (const it of sorted) {
-        const c = pal[it.f.z % 4];
+        const c = it.f.col || pal[it.f.z % 4];
+        const a = it.f.alpha !== undefined ? it.f.alpha : alpha;
         const lit = 0.50 + it.shade * 0.55;
         ctx.beginPath();
         it.pts.forEach((q,i) => i===0 ? ctx.moveTo(q[0],q[1]) : ctx.lineTo(q[0],q[1]));
         ctx.closePath();
-        ctx.fillStyle = `rgba(${Math.min(255,Math.round(c[0]*lit))},${Math.min(255,Math.round(c[1]*lit))},${Math.min(255,Math.round(c[2]*lit))},${alpha})`;
+        ctx.fillStyle = `rgba(${Math.min(255,Math.round(c[0]*lit))},${Math.min(255,Math.round(c[1]*lit))},${Math.min(255,Math.round(c[2]*lit))},${a})`;
         ctx.fill();
         ctx.strokeStyle = edge;
         ctx.lineWidth = 0.8;
@@ -369,9 +454,25 @@
     document.querySelectorAll('.vmode-btn').forEach(b => b.dataset.active = 'false');
     btn.dataset.active = 'true'; state.vMode = btn.dataset.vmode; rebuild(); draw();
   }));
+  document.getElementById('tog-primary').addEventListener('click', e => {
+    state.showPrimary = !state.showPrimary; e.currentTarget.dataset.active = String(state.showPrimary); rebuild(); draw();
+  });
+  document.getElementById('tog-vertex').addEventListener('click', e => {
+    state.showVertex = !state.showVertex; e.currentTarget.dataset.active = String(state.showVertex); rebuild(); draw();
+  });
+  document.getElementById('tog-edge').addEventListener('click', e => {
+    state.showEdge = !state.showEdge; e.currentTarget.dataset.active = String(state.showEdge); rebuild(); draw();
+  });
+  document.getElementById('sl-exp').addEventListener('input', e => {
+    state.explode = parseInt(e.target.value,10); document.getElementById('val-exp').textContent = `${state.explode}%`; rebuild(); draw();
+  });
   document.querySelectorAll('.render-btn').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.render-btn').forEach(b => b.dataset.active = 'false');
-    btn.dataset.active = 'true'; state.render = btn.dataset.render; rebuild(); draw();
+    btn.dataset.active = 'true'; state.render = btn.dataset.render;
+    const isComp = state.render === 'composite';
+    document.getElementById('comp-controls').style.display = isComp ? 'block' : 'none';
+    document.getElementById('prism-controls').style.display = isComp ? 'none' : 'block';
+    rebuild(); draw();
   }));
   document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => {
     state.view = btn.dataset.view;

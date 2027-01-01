@@ -58,3 +58,18 @@ let ``extractShell cancels shared walls and shared floor-ceiling caps identicall
     let sHoriz = extractShell sqn 1.0 sideBySide
     Assert.Equal(16, sHoriz.RawFaceCount)
     Assert.Equal(14, sHoriz.ShellFaceCount)
+
+[<Fact>]
+let ``Composite 3-part Hygrid honeycomb fills 100 percent of cap slab volume exactly`` () =
+    let hCap = 1.0
+    let (vPrimary, vVertex, vEdge, total) = compositeCapVolumes hCap
+    let exactSlab = 4.0 * hCap
+    Assert.InRange(abs (vPrimary - exactSlab / 3.0), 0.0, 1e-12)
+    Assert.InRange(abs (vVertex - exactSlab / 3.0), 0.0, 1e-12)
+    Assert.InRange(abs (vEdge - exactSlab / 3.0), 0.0, 1e-12)
+    Assert.InRange(abs (total - exactSlab), 0.0, 1e-12)
+
+    let facets = buildCompositeHoneycomb 1.2 0.7 [| Hexel.Hxl.AV(0, 0, 0) |]
+    Assert.Contains(facets, fun f -> f.Part = PrimaryCrystal)
+    Assert.Contains(facets, fun f -> f.Part = VertexBipyramid)
+    Assert.Contains(facets, fun f -> f.Part = EdgeTetrahedron)

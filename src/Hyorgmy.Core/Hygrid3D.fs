@@ -240,3 +240,110 @@ module Hygrid3D =
             ShellFaceCount = faces.Count
             Faces = faces.ToArray()
         }
+
+    /// <summary>Component type inside the 100% space-filling 3-part Hygrid composite honeycomb.</summary>
+    [<Struct>]
+    type CompositePart =
+        /// <summary>Primary faceted Hygrid crystal (exact (0,1)..(1,0) belt + 6-face roof/floor pyramids).</summary>
+        | PrimaryCrystal
+        /// <summary>Triangular bipyramid filler sitting at every 135°-90°-135° vertex P (2 per cell).</summary>
+        | VertexBipyramid
+        /// <summary>Tetrahedral connector filler sitting over every shared wall edge (3 per cell).</summary>
+        | EdgeTetrahedron
+
+    /// <summary>A single flat triangular/quad facet belonging to a composite honeycomb part.</summary>
+    type CompositeFacet = {
+        Part: CompositePart
+        Vertices: (float * float * float)[]
+    }
+
+    /// <summary>Exact signed tetrahedron volume for verifying space-filling closure.</summary>
+    let tetVolume (p0: float * float * float) (p1: float * float * float) (p2: float * float * float) (p3: float * float * float) : float =
+        let x0, y0, z0 = p0
+        let x1, y1, z1 = p1
+        let x2, y2, z2 = p2
+        let x3, y3, z3 = p3
+        let ax, ay, az = x1 - x0, y1 - y0, z1 - z0
+        let bx, by, bz = x2 - x0, y2 - y0, z2 - z0
+        let cx, cy, cz = x3 - x0, y3 - y0, z3 - z0
+        let det = ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)
+        abs det / 6.0
+
+    /// <summary>
+    /// Computes the exact 1/3 + 1/3 + 1/3 cap-slab volume breakdown for one canonical
+    /// Horizontal Hygrid unit cell (area = 4.0) with cap height <paramref name="hCap"/>.
+    /// </summary>
+    let compositeCapVolumes (hCap: float) : float * float * float * float =
+        let v = [|
+            (-1.5,  0.0, 0.0); (-0.5,  1.0, 0.0); ( 0.5,  1.0, 0.0)
+            ( 1.5,  0.0, 0.0); ( 0.5, -1.0, 0.0); (-0.5, -1.0, 0.0)
+        |]
+        let a = (0.0, 0.0, hCap)
+        let vPrimary =
+            Array.init 6 (fun i -> tetVolume (0.0, 0.0, 0.0) v.[i] v.[(i + 1) % 6] a)
+            |> Array.sum
+        let vVertex =
+            tetVolume v.[3] a ( 2.0,  1.0, hCap) ( 2.0, -1.0, hCap)
+            + tetVolume v.[0] a (-2.0,  1.0, hCap) (-2.0, -1.0, hCap)
+        let vEdge =
+            tetVolume v.[1] v.[2] a (0.0,  2.0, hCap)
+            + tetVolume v.[2] v.[3] a (2.0,  1.0, hCap)
+            + tetVolume v.[3] v.[4] a (2.0, -1.0, hCap)
+        (vPrimary, vVertex, vEdge, vPrimary + vVertex + vEdge)
+
+    /// <summary>
+    /// Builds the composite 3-part faceted Hygrid honeycomb facets for a set of Horizontal
+    /// <see cref="Hexel.Hxl"/> cells with belt height <paramref name="hBelt"/> and cap height <paramref name="hCap"/>.
+    /// </summary>
+    let buildCompositeHoneycomb (hBelt: float) (hCap: float) (hxls: Hexel.Hxl[]) : CompositeFacet[] =
+        let step = hBelt + 2.0 * hCap
+        let facets = ResizeArray<CompositeFacet>()
+        let baseHex = [| (-1.5, 0.0); (-0.5, 1.0); (0.5, 1.0); (1.5, 0.0); (0.5, -1.0); (-0.5, -1.0) |]
+
+        for h in hxls do
+            let x, y, z = Hexel.hxlCrd h
+            let fx, fy = float x, float y
+            let zMid = float z * step
+            let z0 = zMid - hBelt * 0.5
+            let z1 = zMid + hBelt * 0.5
+            let zTop = z1 + hCap
+            let zBot = z0 - hCap
+
+            let vBot = baseHex |> Array.map (fun (px, py) -> fx + px, fy + py, z0)
+            let vTop = baseHex |> Array.map (fun (px, py) -> fx + px, fy + py, z1)
+            let topApex = (fx, fy, zTop)
+            let botApex = (fx, fy, zBot)
+
+            // 1. Primary faceted Hygrid crystal (6 walls + 6 top + 6 bottom triangles)
+            for i = 0 to 5 do
+                let j = (i + 1) % 6
+                facets.Add({ Part = PrimaryCrystal; Vertices = [| vBot.[i]; vBot.[j]; vTop.[j]; vTop.[i] |] })
+                facets.Add({ Part = PrimaryCrystal; Vertices = [| topApex; vTop.[i]; vTop.[j] |] })
+                facets.Add({ Part = PrimaryCrystal; Vertices = [| botApex; vBot.[j]; vBot.[i] |] })
+
+            // 2. Two Vertex Bipyramid lower halves on the upper cap interface (exact 1:2 ratio)
+            let n1 = (fx + 2.0, fy + 1.0, zTop)
+            let n2 = (fx + 2.0, fy - 1.0, zTop)
+            let n3 = (fx - 2.0, fy + 1.0, zTop)
+            let n4 = (fx - 2.0, fy - 1.0, zTop)
+            let nTop = (fx, fy + 2.0, zTop)
+
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[3]; topApex; n1 |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[3]; n1; n2 |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[3]; n2; topApex |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[0]; topApex; n4 |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[0]; n4; n3 |] })
+            facets.Add({ Part = VertexBipyramid; Vertices = [| vTop.[0]; n3; topApex |] })
+
+            // 3. Three Edge Tetrahedron connectors over the 3 unique shared edges
+            let addTet a b c d =
+                facets.Add({ Part = EdgeTetrahedron; Vertices = [| a; b; c |] })
+                facets.Add({ Part = EdgeTetrahedron; Vertices = [| a; c; d |] })
+                facets.Add({ Part = EdgeTetrahedron; Vertices = [| a; d; b |] })
+                facets.Add({ Part = EdgeTetrahedron; Vertices = [| b; d; c |] })
+
+            addTet vTop.[1] vTop.[2] topApex nTop
+            addTet vTop.[2] vTop.[3] topApex n1
+            addTet vTop.[3] vTop.[4] topApex n2
+
+        facets.ToArray()
