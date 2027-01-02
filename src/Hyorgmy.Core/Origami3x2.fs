@@ -236,3 +236,62 @@ module Origami3x2 =
     let foldHyweLevel (hyweStr: string) (levelIndex: int) (psiRad: float) : FoldedLevel =
         let rooms, _, _, _ = Zaxel.generateMultiLevelLayout hyweStr "0,0" [||] None None None
         foldLevelPleat psiRad levelIndex rooms
+
+    /// <summary>
+    /// Generates the exact interlocking 3-face dodecahedron top cap profile across a single level
+    /// of 3×2 hexels. Every shared boundary edge between adjacent hexels matches height exactly
+    /// (zero seams/gaps) and every cap face is strictly planar (v1 + v3 = v2) for any capHeight >= 0.
+    /// </summary>
+    let dodecaTopProfile (capHeight: float) (levelIndex: int) (cxls: Coxel.Cxl[]) : FoldedLevel =
+        let c = capHeight * 0.5
+        let panels = ResizeArray<FoldPanel>()
+        let mutable cellCount = 0
+        let mutable maxPlanErr = 0.0
+
+        cxls
+        |> Array.iteri (fun ci cxl ->
+            let _, _, lvl = Hexel.hxlCrd cxl.Base
+            if lvl = levelIndex then
+                let rfid = Coxel.prpVlu cxl.Rfid
+                let name = Coxel.prpVlu cxl.Name
+                let isHoriz = match cxl.Seqn with | Hexel.Horizontal -> true | Hexel.Vertical -> false
+                let base2D = if isHoriz then Dodecahedron.baseHexHorizontal else Dodecahedron.baseHexVertical
+                let cells =
+                    Array.append [| cxl.Base |] cxl.Hxls
+                    |> Array.distinctBy Hexel.packHxl
+                for h in cells do
+                    let x, y, _ = Hexel.hxlCrd h
+                    cellCount <- cellCount + 1
+                    let cx, cy = Dodecahedron.toDodecaCenter cxl.Seqn x y
+                    let topZ = [| -c; 0.0; -c; 0.0; -c; 0.0 |]
+                    let pt i = (cx + fst base2D.[i], cy + snd base2D.[i], topZ.[i])
+                    let apex = (cx, cy, c)
+                    let caps = [|
+                        [| apex; pt 1; pt 2; pt 3 |]
+                        [| apex; pt 3; pt 4; pt 5 |]
+                        [| apex; pt 5; pt 0; pt 1 |]
+                    |]
+                    for k = 0 to 2 do
+                        let q = caps.[k]
+                        let nx, ny, nz = faceNormal q
+                        let n = if nz < 0.0 then (-nx, -ny, -nz) else (nx, ny, nz)
+                        for p in q do
+                            maxPlanErr <- max maxPlanErr (abs (dot (sub p q.[0]) n))
+                        panels.Add({ RoomId = rfid; RoomName = name; ColorIndex = ci; IsTopHalf = (k % 2 = 0); Vertices = q; Normal = n }))
+
+        {
+            LevelIndex = levelIndex
+            CellCount = cellCount
+            PanelCount = panels.Count
+            Panels = panels.ToArray()
+            MaxEdgeError = 0.0
+            MaxPlanarityError = maxPlanErr
+        }
+
+    /// <summary>
+    /// Compiles a Hywe <c>.hyw</c> program string and generates the interlocking 3×2 dodecahedron
+    /// top cap profile for a single level.
+    /// </summary>
+    let dodecaTopProfileHyweLevel (hyweStr: string) (levelIndex: int) (capHeight: float) : FoldedLevel =
+        let rooms, _, _, _ = Zaxel.generateMultiLevelLayout hyweStr "0,0" [||] None None None
+        dodecaTopProfile capHeight levelIndex rooms

@@ -50,3 +50,12 @@ let ``Hywe level folded rigidly preserves every trapezoid edge length and planar
         Assert.Equal(res.CellCount * 2, res.PanelCount)
         Assert.InRange(res.MaxEdgeError, 0.0, 1e-12)
         Assert.InRange(res.MaxPlanarityError, 0.0, 1e-12)
+
+[<Fact>]
+let ``Dodecahedron top profile on Hywe level has 3 strictly planar faces per cell`` () =
+    let hyw = "L0(Q=HRCWNN)(1/10/Living)(1.1/6/Kitchen)(1.2/4/Bath)"
+    for capH in [ 0.0; 0.6; 1.2; 1.8 ] do
+        let res = dodecaTopProfileHyweLevel hyw 0 capH
+        Assert.True(res.CellCount >= 5)
+        Assert.Equal(res.CellCount * 3, res.PanelCount)
+        Assert.InRange(res.MaxPlanarityError, 0.0, 1e-12)

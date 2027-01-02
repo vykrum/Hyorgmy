@@ -130,6 +130,7 @@
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             <span>Mode:</span>
             <button class="mode-btn" data-mode="level" data-active="true">Hywe Level (Pleat Fold)</button>
+            <button class="mode-btn" data-mode="dodeca" data-active="false">Dodeca Top Profile</button>
             <button class="mode-btn" data-mode="miura" data-active="false">Miura-Ori 3×2 Sheet (X·Y·Z)</button>
           </div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
@@ -349,6 +350,48 @@
     return { panels, cells, maxEdgeErr, maxPlanErr };
   }
 
+  function buildDodecaTopPanels() {
+    const psi = state.psiDeg * Math.PI / 180.0;
+    const c = 1.1 * Math.sin(psi); // cap half-height: 0 = flat plan, 1.1 = full 3×2 cap peak
+    const activeRooms = parsedLayout.rooms.filter(r => r.lvl === state.level);
+    const BASE_H = [[-1.5,0],[-0.75,1.0],[0.75,1.0],[1.5,0],[0.75,-1.0],[-0.75,-1.0]];
+    const BASE_V = [[0,-1.5],[1.0,-0.75],[1.0,0.75],[0,1.5],[-1.0,0.75],[-1.0,-0.75]];
+    const panels = [];
+    let cells = 0, maxPlanErr = 0;
+
+    for (const r of activeRooms) {
+      const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      const base2D = r.isHoriz ? BASE_H : BASE_V;
+      for (const [x, y] of r.cells) {
+        cells++;
+        const cx = r.isHoriz ? x * PITCH : x;
+        const cy = r.isHoriz ? y : y * PITCH;
+        const topZ = [-c, 0, -c, 0, -c, 0];
+        const pt = i => [cx + base2D[i][0], cy + base2D[i][1], topZ[i]];
+        const apex = [cx, cy, c];
+        const caps = [
+          [apex, pt(1), pt(2), pt(3)],
+          [apex, pt(3), pt(4), pt(5)],
+          [apex, pt(5), pt(0), pt(1)],
+        ];
+        for (let k = 0; k < 3; k++) {
+          const q = caps[k];
+          let n = normal(q);
+          if (n[2] < 0) n = [-n[0], -n[1], -n[2]];
+          for (const p of q) maxPlanErr = Math.max(maxPlanErr, Math.abs(dot(sub(p, q[0]), n)));
+          panels.push({ pts: q, n, col, top: k % 2 === 0 });
+        }
+      }
+    }
+
+    document.getElementById('room-legend').innerHTML = activeRooms.map(r => {
+      const c = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      return `<span><span class="sw" style="background:rgb(${c[0]},${c[1]},${c[2]})"></span>${r.name} (${r.cells.length})</span>`;
+    }).join('');
+
+    return { panels, cells, maxEdgeErr: 0, maxPlanErr, capHalf: c };
+  }
+
   function buildMiuraPanels() {
     const psi = state.psiDeg * Math.PI / 180.0;
     const sa = Math.sin(ALPHA), ca = Math.cos(ALPHA);
@@ -399,16 +442,26 @@
     const w = r.width, h = r.height;
     ctx.clearRect(0, 0, w, h);
 
-    const data = state.mode === 'level' ? buildLevelPanels() : buildMiuraPanels();
+    const data = state.mode === 'level'
+      ? buildLevelPanels()
+      : (state.mode === 'dodeca' ? buildDodecaTopPanels() : buildMiuraPanels());
     document.getElementById('st-cells').textContent = data.cells;
     document.getElementById('st-panels').textContent = data.panels.length;
-    document.getElementById('st-edge').textContent = data.maxEdgeErr.toExponential(2);
+    document.getElementById('st-edge').textContent = state.mode === 'dodeca' ? 'cap (n/a)' : data.maxEdgeErr.toExponential(2);
     document.getElementById('st-plan').textContent = data.maxPlanErr.toExponential(2);
 
     const psiRad = state.psiDeg * Math.PI / 180.0;
     const deltaDeg = 2 * Math.atan((4.0/3.0) * Math.sin(psiRad)) * 180.0 / Math.PI;
-    document.getElementById('badge').textContent =
-      `ψ = ${state.psiDeg}° · δ = ${deltaDeg.toFixed(1)}° · edge err ${data.maxEdgeErr.toExponential(1)}`;
+    const fBox = document.getElementById('formula-box');
+    if (state.mode === 'dodeca') {
+      fBox.innerHTML = `Interlocking 3-face dodeca cap<br />z_apex = +c, z_ridge = 0, z_valley = -c<br />c = ${(data.capHalf || 0).toFixed(2)} (v₁ + v₃ = v₂ exact planar)`;
+      document.getElementById('badge').textContent =
+        `ψ = ${state.psiDeg}° · c = ${(data.capHalf || 0).toFixed(2)} · plan err ${data.maxPlanErr.toExponential(1)}`;
+    } else {
+      fBox.innerHTML = `α = atan(4/3) = 53.130°<br />δ = 2·atan((4/3)·sin ψ)<br />At ψ = 90°: δ = 106.260° (7–24–25)`;
+      document.getElementById('badge').textContent =
+        `ψ = ${state.psiDeg}° · δ = ${deltaDeg.toFixed(1)}° · edge err ${data.maxEdgeErr.toExponential(1)}`;
+    }
 
     if (data.panels.length === 0) return;
 
