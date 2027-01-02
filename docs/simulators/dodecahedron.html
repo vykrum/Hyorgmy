@@ -70,6 +70,12 @@
       border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
+    select {
+      width: 100%; font: inherit; font-size: 0.76rem; padding: 6px 8px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--fg); cursor: pointer;
+    }
+    select:focus { outline: 1px solid var(--primary); border-color: var(--primary); }
   </style>
 </head>
 <body>
@@ -145,9 +151,12 @@
 
           <div>
             <h2 class="section-title" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <span>Hywe Syntax Input</span>
-              <a href="https://huggingface.co/datasets/vykrum/hywe-spatial-dataset" target="_blank" rel="noopener" style="font-size:0.72rem; font-weight:500; text-transform:none; letter-spacing:0;">HF Sample Gallery ↗</a>
+              <span>HF Gallery &amp; Hywe Syntax</span>
+              <a href="https://huggingface.co/datasets/vykrum/hywe-spatial-dataset" target="_blank" rel="noopener" style="font-size:0.72rem; font-weight:500; text-transform:none; letter-spacing:0;">Dataset ↗</a>
             </h2>
+            <select id="hf-select" aria-label="Select a layout from the Hugging Face gallery" style="margin-bottom:6px;">
+              <option value="">Loading HF gallery…</option>
+            </select>
             <textarea id="hyw-input" rows="4" spellcheck="false" style="width:100%; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.74rem; background:var(--card-2); color:var(--fg); border:1px solid var(--border); border-radius:7px; padding:8px; resize:vertical;"></textarea>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
               <button id="btn-gen" data-active="true">Generate Dodeca 3D</button>
@@ -497,7 +506,57 @@
   canvas.addEventListener('pointercancel', () => state.drag=false);
   canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.15, Math.min(3.0, state.zoom*(e.deltaY>0?0.88:1.12))); draw(); }, { passive: false });
 
-  function runCustomHywe() {
+  const HF_ROWS_URL = 'https://datasets-server.huggingface.co/rows?dataset=vykrum/hywe-spatial-dataset&config=default&split=train&offset=0&length=100';
+  let hfItems = [];
+
+  async function loadHfGallery() {
+    const sel = document.getElementById('hf-select');
+    try {
+      const res = await fetch(HF_ROWS_URL);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      hfItems = (data.rows || [])
+        .map(r => r.row)
+        .filter(r => r && typeof r.definition === 'string' && r.definition.trim().length > 0)
+        .sort((a, b) => {
+          if (!!b.isFeatured !== !!a.isFeatured) return b.isFeatured ? 1 : -1;
+          const ta = (a.typology || '').localeCompare(b.typology || '');
+          if (ta !== 0) return ta;
+          return (a.explorationDescription || '').localeCompare(b.explorationDescription || '');
+        });
+
+      sel.innerHTML = '';
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = `Choose from HF gallery (${hfItems.length} layouts)…`;
+      sel.appendChild(placeholder);
+
+      hfItems.forEach((item, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        const title = (item.explorationDescription || item.typology || `Layout ${idx + 1}`).trim();
+        const star = item.isFeatured ? '★ ' : '';
+        const meta = [item.typology, `${item.levelsCount || 1}L`, `${item.spacesCount || '?'}S`].filter(Boolean).join(' · ');
+        opt.textContent = `${star}${title} (${meta})`;
+        sel.appendChild(opt);
+      });
+    } catch (err) {
+      sel.innerHTML = '<option value="">HF gallery unavailable — paste syntax below</option>';
+      sel.disabled = true;
+    }
+  }
+
+  document.getElementById('hf-select').addEventListener('change', e => {
+    const idx = e.target.value;
+    if (idx === '') return;
+    const item = hfItems[parseInt(idx, 10)];
+    if (!item) return;
+    document.getElementById('hyw-input').value = item.definition;
+    const title = (item.explorationDescription || item.typology || 'HF layout').trim();
+    runCustomHywe(title);
+  });
+
+  function runCustomHywe(sourceLabel) {
     const raw = document.getElementById('hyw-input').value;
     const parsed = parseHyweAndGrow(raw);
     const msg = document.getElementById('hyw-msg');
@@ -510,11 +569,12 @@
     state.prog = 'custom';
     document.querySelectorAll('.prog-btn').forEach(b=>b.dataset.active='false');
     const total = parsed.rooms.reduce((s, r) => s + r.cells.length, 0);
-    msg.textContent = `Compiled ${parsed.rooms.length} rooms (${total} cells) into 3×2 Dodeca 3D.`;
+    const prefix = sourceLabel ? `${sourceLabel}: ` : '';
+    msg.textContent = `${prefix}${parsed.rooms.length} rooms (${total} cells) in 3×2 Dodeca 3D.`;
     msg.style.color = 'var(--ok)';
     draw();
   }
-  document.getElementById('btn-gen').addEventListener('click', runCustomHywe);
+  document.getElementById('btn-gen').addEventListener('click', () => runCustomHywe());
   document.getElementById('hyw-input').addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runCustomHywe();
   });
@@ -522,6 +582,7 @@
   document.querySelectorAll('.prog-btn').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.prog-btn').forEach(b=>b.dataset.active='false');
     btn.dataset.active='true'; state.prog=btn.dataset.prog;
+    document.getElementById('hf-select').value = '';
     document.getElementById('hyw-msg').textContent = '';
     draw();
   }));
@@ -545,7 +606,7 @@
   });
   window.addEventListener('resize', () => { resize(); draw(); });
 
-  resize(); draw();
+  resize(); draw(); loadHfGallery();
 })();
 </script>
 </body>
