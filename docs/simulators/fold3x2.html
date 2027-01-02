@@ -544,77 +544,67 @@
     // Stage 2: pinch Y -> 0 (exact bar-length preservation)
     const dyS = dyBase * (1 - tY);
     const dxS = Math.sqrt(Math.max(0, lSlant * lSlant - dz * dz - dyS * dyS));
-    // Stage 3: accordion Z-fold along X in the XZ plane (exact bar-length preservation)
+    // Stage 3: accordion Z-fold along the long axis (exact bar-length preservation)
     const foldAng = tX * (Math.PI * 0.5);
     const ca = Math.cos(foldAng), sa = Math.sin(foldAng);
+    const pitch = 0.5 * (dxF + dxS);
 
-    // Exact (kX, kY) -> folded (x, y, z) using Euclidean mod-3 repeat
-    const xBase = kX => {
-      const q2 = Math.floor((kX + 1) / 3);
-      const r2 = (kX + 1) - 3 * q2;
-      return { q2, r2, raw: q2 * (dxS + dxF) + (r2 === 2 ? dxF * 0.5 : -dxF * 0.5) };
-    };
     const activeRooms = parsedLayout.rooms.filter(r => r.lvl === state.level);
     const bars = [], nodes = [];
     const seenEdge = new Set();
     let cells = 0, maxBarErr = 0, maxZ = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
-    // Collect min q2 across active level for clean accordion origin (use hy for Vertical!)
-    let qMin = Infinity, qMax = -Infinity;
+    // Reference origin for clean accordion Z-fold (even/odd column alternation)
+    let pMin = Infinity;
     for (const r of activeRooms) {
       for (const [hx, hy] of r.cells) {
-        const axisCoord = r.isHoriz ? hx : hy;
-        const cKX = 3 * Math.round(axisCoord / 2);
-        const q = Math.floor((cKX - 1) / 3);
-        qMin = Math.min(qMin, q);
-        qMax = Math.max(qMax, q + 2);
+        const p = (r.isHoriz ? hx : hy) * pitch - dxF * 0.5 - dxS;
+        if (p < pMin) pMin = p;
       }
     }
-    if (!isFinite(qMin)) qMin = 0;
+    if (!isFinite(pMin)) pMin = 0;
 
-    // Exact 1D Z-fold chain indexed by integer step along the ribbon
-    // Step 0 = dxF (flat), step 1 = dxS (slant), alternating for each q-band
-    const foldPos = (q2, r2) => {
-      // Unfolded distance relative to qMin
-      const stepIdx = (q2 - qMin) * 2 + (r2 === 2 ? 1 : 0);
-      let fx = 0, fz = 0;
-      for (let s = 0; s < stepIdx; s++) {
-        const L = (s % 2 === 0) ? dxF : dxS;
-        const sgn = (s % 2 === 0) ? 1 : -1;
-        fx += L * ca;
-        fz += sgn * L * sa;
-      }
+    // Exact continuous triangle-wave Z-fold preserves every segment length along the strip
+    const period = dxF + dxS;
+    const zFold = u => {
+      const rel = Math.max(0, u - pMin);
+      const band = Math.floor(rel / period);
+      const rem = rel - band * period;
+      const fx = rel * ca;
+      const fz = ((band % 2 === 0) ? rem : (period - rem)) * sa;
       return [fx, fz];
     };
 
-    const offsH = [[-2,0],[-1,1],[1,1],[2,0],[1,-1],[-1,-1]];
-    const offsV = [[0,-2],[1,-1],[1,1],[0,2],[-1,1],[-1,-1]];
+    const offsH = [
+      [-dxF*0.5 - dxS, 0], [-dxF*0.5, dyS], [dxF*0.5, dyS],
+      [dxF*0.5 + dxS, 0],  [dxF*0.5, -dyS], [-dxF*0.5, -dyS],
+    ];
+    const offsV = [
+      [0, -dxF*0.5 - dxS], [dyS, -dxF*0.5], [dyS, dxF*0.5],
+      [0, dxF*0.5 + dxS],  [-dyS, dxF*0.5], [-dyS, -dxF*0.5],
+    ];
 
     for (const r of activeRooms) {
       const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
       const offs = r.isHoriz ? offsH : offsV;
       for (const [hx, hy] of r.cells) {
         cells++;
+        const cx = r.isHoriz ? hx * pitch : hx * dyS;
+        const cy = r.isHoriz ? hy * dyS   : hy * pitch;
         const vs = [];
         for (let i = 0; i < 6; i++) {
-          let kX, kY;
-          if (r.isHoriz) {
-            kX = 3 * Math.round(hx / 2) + offs[i][0];
-            kY = hy + offs[i][1];
-          } else {
-            kX = 3 * Math.round(hy / 2) + offs[i][1];
-            kY = hx + offs[i][0];
+          let px = cx + offs[i][0];
+          let py = cy + offs[i][1];
+          let pz = (i % 2 === 0 ? -dz : 0);
+          if (tX > 0.0001) {
+            if (r.isHoriz) {
+              const [fx, fz] = zFold(px);
+              px = fx; pz += fz;
+            } else {
+              const [fy, fz] = zFold(py);
+              py = fy; pz += fz;
+            }
           }
-          const zStage = (i % 2 === 0 ? -dz : 0);
-          const xb = xBase(kX);
-          let px, py, pz;
-          if (tX <= 0.0001) {
-            px = xb.raw; py = kY * dyS; pz = zStage;
-          } else {
-            const [fx, fz] = foldPos(xb.q2, xb.r2);
-            px = fx; py = kY * dyS; pz = fz + zStage;
-          }
-          if (!r.isHoriz) { const tmp = px; px = py; py = tmp; }
           vs.push([px, py, pz]);
           nodes.push({ p: [px, py, pz], kind: i % 2 === 1 ? 'ridge' : 'valley', col });
           maxZ = Math.max(maxZ, Math.abs(pz));
@@ -625,10 +615,13 @@
           const j = (i + 1) % 6;
           const exp = (i === 1 || i === 4) ? lFlat : lSlant;
           maxBarErr = Math.max(maxBarErr, Math.abs(len(sub(vs[j], vs[i])) - exp));
-          const key = `${Math.round(vs[i][0]*1e3)},${Math.round(vs[i][1]*1e3)}|${Math.round(vs[j][0]*1e3)},${Math.round(vs[j][1]*1e3)}`;
+          const a = vs[i], b = vs[j];
+          const ka = `${Math.round(a[0]*1e3)},${Math.round(a[1]*1e3)},${Math.round(a[2]*1e3)}`;
+          const kb = `${Math.round(b[0]*1e3)},${Math.round(b[1]*1e3)},${Math.round(b[2]*1e3)}`;
+          const key = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
           if (!seenEdge.has(key)) {
             seenEdge.add(key);
-            bars.push({ a: vs[i], b: vs[j], kind: (i === 1 || i === 4) ? 'ridge' : 'hex', col });
+            bars.push({ a, b, kind: (i === 1 || i === 4) ? 'ridge' : 'hex', col });
           }
         }
       }
