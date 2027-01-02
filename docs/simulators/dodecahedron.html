@@ -145,7 +145,18 @@
             <div id="room-legend" class="legend"></div>
           </div>
 
-          <div id="hyw-code" class="formula"></div>
+          <div>
+            <h2 class="section-title" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span>Hywe Syntax Input</span>
+              <a href="https://huggingface.co/datasets/vykrum/hywe-spatial-dataset" target="_blank" rel="noopener" style="font-size:0.72rem; font-weight:500; text-transform:none; letter-spacing:0;">HF Sample Gallery ↗</a>
+            </h2>
+            <textarea id="hyw-input" rows="4" spellcheck="false" style="width:100%; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.74rem; background:var(--card-2); color:var(--fg); border:1px solid var(--border); border-radius:7px; padding:8px; resize:vertical;"></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
+              <button id="btn-gen" data-active="true">Generate Dodeca 3D</button>
+              <a href="https://data.hywe.in" target="_blank" rel="noopener" style="font-size:0.72rem;">data.hywe.in ↗</a>
+            </div>
+            <div id="hyw-msg" style="font-size:0.72rem; color:var(--muted); margin-top:4px;"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -210,16 +221,114 @@
     return [nx/l, ny/l, nz/l];
   }
 
+  const OFF_H = [[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]];
+  const OFF_V = [[2,0],[1,-2],[-1,-2],[-2,0],[-1,2],[1,2]];
+  const EDGE_NBR_V = [[1,-2],[2,0],[1,2],[-1,2],[-2,0],[-1,-2]];
+  const EVEN_TO_ODD_V = [[0,0],[-2,0],[-1,-2]];
+  const ODD_TO_EVEN_V = [[0,0],[2,0],[1,2]];
+  const BASE_V = [[0,-2*W],[H,-W],[H,W],[0,2*W],[-H,W],[-H,-W]];
+
+  function parseHyweAndGrow(text) {
+    const rooms = [];
+    const k3 = (x,y,z) => `${x},${y},${z}`;
+    const levelRegex = /L(\d+)((?:\([^)]*\))*)/gi;
+    let match;
+    let ci = 0;
+
+    while ((match = levelRegex.exec(text)) !== null) {
+      const lvl = parseInt(match[1], 10);
+      const body = match[2] || '';
+      const tokenRegex = /\(([^)]*)\)/g;
+      let tok;
+      let isHoriz = true;
+      const defs = [];
+      while ((tok = tokenRegex.exec(body)) !== null) {
+        const inner = tok[1].trim();
+        if (!inner) continue;
+        if (inner.includes('=')) {
+          const qm = inner.match(/Q\s*=\s*([VH][A-Z]*)/i);
+          if (qm) isHoriz = qm[1].toUpperCase().startsWith('H');
+          continue;
+        }
+        const parts = inner.split('/');
+        if (parts.length >= 2) {
+          const id = parts[0].trim();
+          const sz = Math.max(1, Math.min(80, Math.round(parseFloat(parts[1]) || 4)));
+          const name = (parts[2] || id).trim();
+          defs.push({ id: `${lvl}:${id}`, rawId: id, size: sz, name });
+        }
+      }
+      if (defs.length === 0) continue;
+
+      const offs = isHoriz ? OFF_H : OFF_V;
+      const occupied = new Set();
+      const seeds = [];
+      // Place seed anchors deterministically on level parity grid
+      defs.forEach((d, idx) => {
+        if (idx === 0) {
+          seeds.push([0, 0]);
+          occupied.add(k3(0, 0, lvl));
+        } else {
+          // Pick first free neighbor around previously placed cells for organic adjacency
+          let placed = null;
+          for (const prev of seeds) {
+            for (const [dx, dy] of offs) {
+              const nx = prev[0] + dx, ny = prev[1] + dy;
+              if (!occupied.has(k3(nx, ny, lvl))) { placed = [nx, ny]; break; }
+            }
+            if (placed) break;
+          }
+          if (!placed) placed = [idx * 4, 0];
+          seeds.push(placed);
+          occupied.add(k3(placed[0], placed[1], lvl));
+        }
+      });
+
+      // Synchronous compact growth (mirrors Coxel.coxel)
+      const clusters = defs.map((_, i) => [seeds[i]]);
+      const maxSz = Math.max(...defs.map(d => d.size));
+      for (let step = 1; step < maxSz; step++) {
+        for (let i = 0; i < defs.length; i++) {
+          if (clusters[i].length >= defs[i].size) continue;
+          const own = new Set(clusters[i].map(([x,y]) => `${x},${y}`));
+          let best = null, bestScore = -1;
+          for (const [cx, cy] of clusters[i]) {
+            for (const [dx, dy] of offs) {
+              const nx = cx + dx, ny = cy + dy;
+              const gk = k3(nx, ny, lvl);
+              if (occupied.has(gk)) continue;
+              let score = 0;
+              for (const [ex, ey] of offs) {
+                if (own.has(`${nx+ex},${ny+ey}`)) score++;
+              }
+              if (score > bestScore) { bestScore = score; best = [nx, ny]; }
+            }
+          }
+          if (best) {
+            occupied.add(k3(best[0], best[1], lvl));
+            clusters[i].push(best);
+          }
+        }
+      }
+
+      defs.forEach((d, i) => {
+        rooms.push({ id: d.id, name: d.name, lvl, ci: ci++, isHoriz, cells: clusters[i] });
+      });
+    }
+    return { hyw: text.trim(), rooms };
+  }
+
+  let customProgram = null;
+
   const state = {
     prog: 'villa', dissolve: true, explode: 0, belt: 1.4, cap: 0.9,
     view: 'iso', yaw: -0.68, pitch: 0.52, zoom: 1.0, drag: false, lx: 0, ly: 0,
   };
 
   function build() {
-    const p = PROGRAMS[state.prog];
+    const p = (state.prog === 'custom' && customProgram) ? customProgram : PROGRAMS[state.prog];
     const b = state.belt * 0.5, c = state.cap * 0.5;
     const step = 2 * b + (state.explode / 100) * 1.9;
-    const v2D = BASE_H.map(([px,py]) => [px*SCALE, py*SCALE]);
     const owner = new Map();
     const k3 = (x,y,z) => `${x},${y},${z}`;
     let cellCount = 0;
@@ -227,6 +336,7 @@
     for (const r of p.rooms) {
       for (const [x, y] of r.cells) { owner.set(k3(x,y,r.lvl), r.id); cellCount++; }
     }
+    if (cellCount === 0) return [];
 
     const shouldEmit = (rid, nx, ny, nz) => {
       if (!state.dissolve) return true;
@@ -238,18 +348,27 @@
     let raw = 0, maxLvl = 0;
     for (const r of p.rooms) if (r.lvl > maxLvl) maxLvl = r.lvl;
     let avgX = 0, avgY = 0;
-    for (const r of p.rooms) for (const [x,y] of r.cells) { avgX += 9*(x/2)*SCALE; avgY += 4*y*SCALE; }
+    for (const r of p.rooms) {
+      const hOri = r.isHoriz !== false;
+      for (const [x,y] of r.cells) {
+        avgX += (hOri ? 9*(x/2) : 4*x) * SCALE;
+        avgY += (hOri ? 4*y : 9*(y/2)) * SCALE;
+      }
+    }
     avgX /= cellCount; avgY /= cellCount;
     const avgZ = (maxLvl * step) * 0.5;
 
     for (const r of p.rooms) {
       const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      const hOri = r.isHoriz !== false;
+      const basePts = (hOri ? BASE_H : BASE_V).map(([px,py]) => [px*SCALE, py*SCALE]);
+      const edgeNbr = hOri ? EDGE_NBR_H : EDGE_NBR_V;
       for (const [x, y] of r.cells) {
         const z = r.lvl;
         const odd = (z % 2) === 1;
         const sign = odd ? -1 : 1;
-        const ox = (9*(x/2) + (odd ? W : 0))*SCALE - avgX;
-        const oy = (4*y + (odd ? H : 0))*SCALE - avgY;
+        const ox = ((hOri ? 9*(x/2) : 4*x) + (odd ? (hOri ? W : H) : 0))*SCALE - avgX;
+        const oy = ((hOri ? 4*y : 9*(y/2)) + (odd ? (hOri ? H : W) : 0))*SCALE - avgY;
         const oz = z * step - avgZ;
         const pt = (v, dz) => [ox + v[0]*sign, oy + v[1]*sign, oz + dz];
 
@@ -260,27 +379,27 @@
 
         for (let i=0; i<6; i++) {
           raw++;
-          const [dx0, dy0] = EDGE_NBR_H[i];
+          const [dx0, dy0] = edgeNbr[i];
           const dx = odd ? -dx0 : dx0, dy = odd ? -dy0 : dy0;
           if (shouldEmit(r.id, x+dx, y+dy, z)) {
             const j=(i+1)%6;
-            const q = [pt(v2D[i],botZ[i]), pt(v2D[j],botZ[j]), pt(v2D[j],topZ[j]), pt(v2D[i],topZ[i])];
-            const mx=(v2D[i][0]+v2D[j][0])*0.5*sign, my=(v2D[i][1]+v2D[j][1])*0.5*sign;
+            const q = [pt(basePts[i],botZ[i]), pt(basePts[j],botZ[j]), pt(basePts[j],topZ[j]), pt(basePts[i],topZ[i])];
+            const mx=(basePts[i][0]+basePts[j][0])*0.5*sign, my=(basePts[i][1]+basePts[j][1])*0.5*sign;
             let n = faceNormal(q);
             if (n[0]*mx + n[1]*my < 0) n = [-n[0],-n[1],-n[2]];
             faces.push({ pts:q, n, col });
           }
         }
-        const nbrD = odd ? ODD_TO_EVEN_H : EVEN_TO_ODD_H;
+        const nbrD = hOri ? (odd ? ODD_TO_EVEN_H : EVEN_TO_ODD_H) : (odd ? ODD_TO_EVEN_V : EVEN_TO_ODD_V);
         const up = [
-          [topA, pt(v2D[1],topZ[1]), pt(v2D[2],topZ[2]), pt(v2D[3],topZ[3])],
-          [topA, pt(v2D[3],topZ[3]), pt(v2D[4],topZ[4]), pt(v2D[5],topZ[5])],
-          [topA, pt(v2D[5],topZ[5]), pt(v2D[0],topZ[0]), pt(v2D[1],topZ[1])],
+          [topA, pt(basePts[1],topZ[1]), pt(basePts[2],topZ[2]), pt(basePts[3],topZ[3])],
+          [topA, pt(basePts[3],topZ[3]), pt(basePts[4],topZ[4]), pt(basePts[5],topZ[5])],
+          [topA, pt(basePts[5],topZ[5]), pt(basePts[0],topZ[0]), pt(basePts[1],topZ[1])],
         ];
         const dn = [
-          [botA, pt(v2D[3],botZ[3]), pt(v2D[2],botZ[2]), pt(v2D[1],botZ[1])],
-          [botA, pt(v2D[5],botZ[5]), pt(v2D[4],botZ[4]), pt(v2D[3],botZ[3])],
-          [botA, pt(v2D[1],botZ[1]), pt(v2D[0],botZ[0]), pt(v2D[5],botZ[5])],
+          [botA, pt(basePts[3],botZ[3]), pt(basePts[2],botZ[2]), pt(basePts[1],botZ[1])],
+          [botA, pt(basePts[5],botZ[5]), pt(basePts[4],botZ[4]), pt(basePts[3],botZ[3])],
+          [botA, pt(basePts[1],botZ[1]), pt(basePts[0],botZ[0]), pt(basePts[5],botZ[5])],
         ];
         for (let k=0; k<3; k++) {
           const [dx, dy] = nbrD[k];
@@ -304,7 +423,7 @@
     document.getElementById('st-shell').textContent = faces.length;
     document.getElementById('st-red').textContent = `${red}%`;
     document.getElementById('st-bar').style.width = `${red}%`;
-    document.getElementById('hyw-code').textContent = p.hyw;
+    if (state.prog !== 'custom') document.getElementById('hyw-input').value = p.hyw;
     document.getElementById('room-legend').innerHTML = p.rooms.map(r => {
       const c = ROOM_COLORS[r.ci % ROOM_COLORS.length];
       return `<span><span class="sw" style="background:rgb(${c[0]},${c[1]},${c[2]})"></span>${r.name} (${r.cells.length})</span>`;
@@ -380,9 +499,33 @@
   canvas.addEventListener('pointercancel', () => state.drag=false);
   canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.5, Math.min(2.2, state.zoom*(e.deltaY>0?0.92:1.08))); draw(); }, { passive: false });
 
+  function runCustomHywe() {
+    const raw = document.getElementById('hyw-input').value;
+    const parsed = parseHyweAndGrow(raw);
+    const msg = document.getElementById('hyw-msg');
+    if (parsed.rooms.length === 0) {
+      msg.textContent = 'No valid L#(Q=...)(id/size/label) tokens found.';
+      msg.style.color = '#f43f5e';
+      return;
+    }
+    customProgram = parsed;
+    state.prog = 'custom';
+    document.querySelectorAll('.prog-btn').forEach(b=>b.dataset.active='false');
+    const total = parsed.rooms.reduce((s, r) => s + r.cells.length, 0);
+    msg.textContent = `Compiled ${parsed.rooms.length} rooms (${total} cells) into 12×8 Dodeca 3D.`;
+    msg.style.color = 'var(--ok)';
+    draw();
+  }
+  document.getElementById('btn-gen').addEventListener('click', runCustomHywe);
+  document.getElementById('hyw-input').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runCustomHywe();
+  });
+
   document.querySelectorAll('.prog-btn').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.prog-btn').forEach(b=>b.dataset.active='false');
-    btn.dataset.active='true'; state.prog=btn.dataset.prog; draw();
+    btn.dataset.active='true'; state.prog=btn.dataset.prog;
+    document.getElementById('hyw-msg').textContent = '';
+    draw();
   }));
   document.getElementById('btn-dissolve').addEventListener('click', e => {
     state.dissolve = !state.dissolve; e.currentTarget.dataset.active=String(state.dissolve); draw();
