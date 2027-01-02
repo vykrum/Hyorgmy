@@ -91,6 +91,23 @@
     </div>
 
     <div class="card">
+      <h2>Breakthrough: Adjusted <code>3×2</code> / <code>12×8</code> Elongated Dodecahedron (<code>53.13°</code>, <code>3–4–5</code>)</h2>
+      <p>Adjusting only the flat-edge ratio of Hygrid's <code>3×2</code> cell from <code>1/3</code> to <code>1/2</code> moves the four interior vertices by <code>±0.25</code> to <code>(0,1) (0.75,2) (2.25,2) (3,1) (2.25,0) (0.75,0)</code> (area <code>4.5</code>, exact dyadic floats, <code>×4</code> integer scale = <code>12×8</code> with area <code>72</code>).</p>
+      <table>
+        <thead>
+          <tr><th>Property</th><th>Classic Hygrid (<code>4.0</code>)</th><th>Adjusted <code>3×2</code> / <code>12×8</code> (<code>4.5</code>)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Edge angles</td><td><code>0° / 45° / 90°</code> (orthogonal)</td><td><code>0° / 53.13° / 90°</code> (<strong><code>3–4–5</code> Pythagorean</strong>)</td></tr>
+          <tr><td>Edge lengths (<code>12×8</code>)</td><td><code>4</code> flat, <code>4√2</code> slant</td><td><strong><code>6</code> flat, <code>5</code> slant</strong> (exact integers)</td></tr>
+          <tr><td>Cap planarity (<code>v₁ + v₃ = v₂</code>)</td><td>Fails by <code>0.5</code></td><td style="color:var(--ok);"><strong>Exact</strong> (single-shape, zero-filler 3D crystal)</td></tr>
+          <tr><td>Kawasaki vertex (bisected)</td><td><code>135° / 45° / 45° / 135°</code></td><td><code>126.87° / 53.13° / 53.13° / 126.87°</code> (exact <code>180°</code>)</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px;">Implemented in <code>Hywe.Core.Asxel.Dodeca3x2</code> (logical <code>Hexel</code> centers stay untouched; world pitch uses exact <code>9/8 = 1.125</code>) and in <code>Hyorgmy.Core.Dodecahedron</code>. <a href="../simulators/dodecahedron.html">Launch live 12×8 Massing Explorer →</a></p>
+    </div>
+
+    <div class="card">
       <h2>Finding: Naive 3-Neighbor Bisector Clip on Irregular Hexagons Fails</h2>
       <p>Clipping the canonical <code>Horizontal</code> prism against only the 3 nearest upper + 3 nearest lower ABAB neighbor planes (<code>(+0.5, ±1, ±dz)</code>, <code>(-1.5, 0, ±dz)</code>) fails to match vertical wall heights between adjacent in-plane cells because the horizontal distances are unequal (<code>√1.25 ≈ 1.118</code> vs <code>1.500</code>):</p>
       <pre>WALL_0 on ( 0, 0, 0) at (-1.5, 0):  z = +0.1432   (peaks at (-0.6667, 0.8333, 0.9008))
