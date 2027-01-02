@@ -4,7 +4,7 @@
 
 [![Language: F#](https://img.shields.io/badge/Language-F%23-30B0C7.svg)](https://fsharp.org/) [![Engine: Hywe.Core](https://img.shields.io/nuget/v/Hywe.Core.svg?label=Hywe.Core)](https://www.nuget.org/packages/Hywe.Core) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[Documentation](https://vykrum.github.io/Hyorgmy/)** · **[3×2 Elongated Dodecahedron Explorer](https://vykrum.github.io/Hyorgmy/simulators/dodecahedron.html)**
+**[Documentation](https://vykrum.github.io/Hyorgmy/)** · **[3×2 Origami Simulator](https://vykrum.github.io/Hyorgmy/simulators/fold3x2.html)** · **[3×2 Elongated Dodecahedron Explorer](https://vykrum.github.io/Hyorgmy/simulators/dodecahedron.html)**
 
 ---
 

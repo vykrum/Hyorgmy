@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyorgmy — 3×2 Rigid Origami Fold Simulator (Origami3x2.fs)</title>
+  <style>
+    :root {
+      --bg: #0f1115; --card: #161920; --card-2: #1c2029; --border: #2a303c;
+      --fg: #e8ecf2; --muted: #929cac; --primary: #38bdf8; --ok: #34d399;
+    }
+    html.light {
+      --bg: #f6f8fb; --card: #ffffff; --card-2: #f1f5f9; --border: #dbe2ec;
+      --fg: #111827; --muted: #5b6678; --primary: #0284c7; --ok: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--fg); line-height: 1.45;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+      gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.03em; }
+    .sub { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
+    .links { display: flex; gap: 10px; align-items: center; font-size: 0.82rem; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button {
+      font: inherit; font-size: 0.78rem; padding: 6px 11px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer;
+    }
+    button:hover { border-color: var(--primary); }
+    button[data-active="true"] {
+      background: var(--primary); border-color: var(--primary); color: #0b1220; font-weight: 600;
+    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .global-bar {
+      padding: 13px 16px; border-left: 4px solid var(--primary);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    select, textarea {
+      font: inherit; font-size: 0.78rem; padding: 6px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--fg);
+    }
+    select:focus, textarea:focus { outline: 1px solid var(--primary); border-color: var(--primary); }
+    textarea {
+      width: 100%; min-height: 62px; resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem;
+    }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 880px) { .grid { grid-template-columns: 2.1fr 1fr; } }
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 0.76rem; color: var(--muted);
+    }
+    .canvas-box { position: relative; width: 100%; height: 470px; }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
+    .badge {
+      position: absolute; left: 12px; bottom: 12px; padding: 5px 9px; border-radius: 6px;
+      background: color-mix(in srgb, var(--bg) 84%, transparent); border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.73rem; pointer-events: none;
+    }
+    .side { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .section-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 7px; }
+    label.slider { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card-2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; }
+    .stat .k { font-size: 0.69rem; color: var(--muted); }
+    .stat .v { font-size: 0.92rem; font-weight: 600; margin-top: 2px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.76rem; color: var(--muted); }
+    .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+    .formula {
+      font-size: 0.74rem; color: var(--muted); background: var(--card-2);
+      border: 1px solid var(--border); border-radius: 7px; padding: 9px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>HYORGMY · 3×2 Rigid Origami Fold Simulator (<code>Origami3x2.fs</code>)</h1>
+        <p class="sub">Closed-form 1-DOF rigid folding on <code>3×2</code> hexels (<code>α = atan(4/3) = 53.13°</code>, <code>tan(δ/2) = (4/3) sin ψ</code>)</p>
+      </div>
+      <div class="links">
+        <a href="../index.html">← Docs</a>
+        <a href="dodecahedron.html">3×2 Dodeca 3D</a>
+        <button id="btn-theme">Light Mode</button>
+      </div>
+    </header>
+
+    <!-- Hyquan-style global HF Dataset + Hywe Syntax Input bar -->
+    <div class="card global-bar">
+      <div style="font-size:0.78rem; font-weight:600;">
+        Active Dataset Item (<a href="https://huggingface.co/datasets/vykrum/hywe-spatial-dataset" target="_blank" rel="noopener">vykrum/hywe-spatial-dataset</a>)
+        <span id="hfBadge" style="font-weight:400; color:var(--muted); margin-left:6px;"></span>
+      </div>
+      <div class="bar-row">
+        <select id="hfDatasetSelect" style="flex:1; min-width:250px;">
+          <option value="">Loading items from Hugging Face dataset…</option>
+        </select>
+        <span id="hfActiveMeta" class="mono" style="font-size:0.73rem; color:var(--muted);"></span>
+      </div>
+      <div>
+        <label for="spec" style="display:block; font-size:0.76rem; font-weight:600; margin-bottom:5px;">Hywe Syntax Input</label>
+        <textarea id="spec" spellcheck="false">L0(Q=HRCWNN)(1/12/Living)(1.1/8/Kitchen)(1.2/6/Bath)L1(Q=HRCWNN)(1/10/Bed)(1.1/6/Study)</textarea>
+        <div class="bar-row" style="margin-top:8px;">
+          <button id="btn-gen" data-active="true">Fold Level</button>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--muted);">
+            Level:
+            <select id="sel-level"><option value="0">L0</option></select>
+          </label>
+          <span id="hyw-msg" style="font-size:0.74rem; color:var(--muted);"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="toolbar">
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <span>Mode:</span>
+            <button class="mode-btn" data-mode="level" data-active="true">Hywe Level (Pleat Fold)</button>
+            <button class="mode-btn" data-mode="miura" data-active="false">Miura-Ori 3×2 Sheet (X·Y·Z)</button>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button class="view-btn" data-view="iso" data-active="true">3D</button>
+            <button class="view-btn" data-view="plan" data-active="false">Plan</button>
+            <button class="view-btn" data-view="side" data-active="false">Side</button>
+          </div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="scene"></canvas>
+          <div id="badge" class="badge">ψ = 30° · 0.00e+00 edge error</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="side">
+          <div>
+            <h2 class="section-title">1-DOF Fold Control</h2>
+            <label class="slider">
+              <div class="row"><span>Fold Angle <code>ψ</code> (one knob)</span><span id="v-psi" class="mono">30°</span></div>
+              <input id="sl-psi" type="range" min="0" max="90" step="1" value="30" />
+            </label>
+          </div>
+
+          <div>
+            <h2 class="section-title">Rigidity Verification</h2>
+            <div class="stats">
+              <div class="stat"><div class="k">Hexel Cells</div><div id="st-cells" class="v mono">0</div></div>
+              <div class="stat"><div class="k">Rigid Panels</div><div id="st-panels" class="v mono">0</div></div>
+              <div class="stat"><div class="k">Max Edge Error</div><div id="st-edge" class="v mono" style="color:var(--ok);">0.00e+00</div></div>
+              <div class="stat"><div class="k">Max Planarity Err</div><div id="st-plan" class="v mono" style="color:var(--ok);">0.00e+00</div></div>
+            </div>
+          </div>
+
+          <div class="formula" id="formula-box">
+            α = atan(4/3) = 53.130°<br />
+            δ = 2·atan((4/3)·sin ψ)<br />
+            At ψ = 90°: δ = 106.260° (7–24–25)
+          </div>
+
+          <div>
+            <h2 class="section-title">Spaces on Active Level</h2>
+            <div id="room-legend" class="legend"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+
+  // Exact 3×2 constants matching Hyorgmy.Core.Origami3x2 & Hywe.Core.Asxel.Dodeca3x2
+  const W = 0.75, H = 1.0, PITCH = 9.0 / 8.0;
+  const ALPHA = Math.atan2(4.0, 3.0);
+  const FLAT_LEN = 1.5, SLANT_LEN = 1.25;
+  const OFF_H = [[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]];
+  const OFF_V = [[2,0],[1,-2],[-1,-2],[-2,0],[-1,2],[1,2]];
+
+  const ROOM_COLORS = [
+    [56,189,248], [52,211,153], [245,158,11], [167,139,250],
+    [244,114,182], [251,146,60], [96,165,250], [45,212,191],
+  ];
+
+  const state = {
+    mode: 'level', psiDeg: 30, level: 0,
+    view: 'iso', yaw: -0.62, pitch: 0.56, zoom: 1.0, drag: false, lx: 0, ly: 0,
+  };
+
+  let parsedLayout = { levels: [], rooms: [] };
+  let hfItems = [];
+
+  function parseHyweAndGrow(text) {
+    const rooms = [];
+    const levelSet = new Set();
+    const k3 = (x,y,z) => `${x},${y},${z}`;
+    const levelRegex = /L(\d+)((?:\([^)]*\))*)/gi;
+    let match, ci = 0;
+
+    while ((match = levelRegex.exec(text)) !== null) {
+      const lvl = parseInt(match[1], 10);
+      const body = match[2] || '';
+      const tokenRegex = /\(([^)]*)\)/g;
+      let tok, isHoriz = true;
+      const defs = [];
+      while ((tok = tokenRegex.exec(body)) !== null) {
+        const inner = tok[1].trim();
+        if (!inner) continue;
+        if (inner.includes('=')) {
+          const qm = inner.match(/Q\s*=\s*([VH][A-Z]*)/i);
+          if (qm) isHoriz = qm[1].toUpperCase().startsWith('H');
+          continue;
+        }
+        const parts = inner.split('/');
+        if (parts.length >= 2) {
+          const id = parts[0].trim();
+          // Mirror Hywe.Core hexel cell density cleanly for readable folding
+          const rawSz = parseFloat(parts[1]) || 4;
+          const sz = Math.max(1, Math.min(20, Math.round(rawSz / 4.5)));
+          const name = (parts[2] || id).trim();
+          defs.push({ id: `${lvl}:${id}`, size: sz, name });
+        }
+      }
+      if (defs.length === 0) continue;
+      levelSet.add(lvl);
+
+      const offs = isHoriz ? OFF_H : OFF_V;
+      const occupied = new Set();
+      const seeds = [];
+      defs.forEach((d, idx) => {
+        if (idx === 0) {
+          seeds.push([0, 0]);
+          occupied.add(k3(0, 0, lvl));
+        } else {
+          let placed = null;
+          for (const prev of seeds) {
+            for (const [dx, dy] of offs) {
+              const nx = prev[0] + dx, ny = prev[1] + dy;
+              if (!occupied.has(k3(nx, ny, lvl))) { placed = [nx, ny]; break; }
+            }
+            if (placed) break;
+          }
+          if (!placed) placed = [idx * 4, 0];
+          seeds.push(placed);
+          occupied.add(k3(placed[0], placed[1], lvl));
+        }
+      });
+
+      const clusters = defs.map((_, i) => [seeds[i]]);
+      const maxSz = Math.max(...defs.map(d => d.size));
+      for (let step = 1; step < maxSz; step++) {
+        for (let i = 0; i < defs.length; i++) {
+          if (clusters[i].length >= defs[i].size) continue;
+          const own = new Set(clusters[i].map(([x,y]) => `${x},${y}`));
+          let best = null, bestScore = -1;
+          for (const [cx, cy] of clusters[i]) {
+            for (const [dx, dy] of offs) {
+              const nx = cx + dx, ny = cy + dy;
+              if (occupied.has(k3(nx, ny, lvl))) continue;
+              let score = 0;
+              for (const [ex, ey] of offs) if (own.has(`${nx+ex},${ny+ey}`)) score++;
+              if (score > bestScore) { bestScore = score; best = [nx, ny]; }
+            }
+          }
+          if (best) { occupied.add(k3(best[0], best[1], lvl)); clusters[i].push(best); }
+        }
+      }
+
+      defs.forEach((d, i) => rooms.push({ id: d.id, name: d.name, lvl, ci: ci++, isHoriz, cells: clusters[i] }));
+    }
+    return { levels: Array.from(levelSet).sort((a,b)=>a-b), rooms };
+  }
+
+  const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const dot = (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const len = v => Math.hypot(v[0], v[1], v[2]);
+  const normal = q => {
+    const n = cross(sub(q[1],q[0]), sub(q[2],q[0]));
+    const l = len(n) || 1;
+    return [n[0]/l, n[1]/l, n[2]/l];
+  };
+
+  function buildLevelPanels() {
+    const psi = state.psiDeg * Math.PI / 180.0;
+    const cp = Math.cos(psi), sp = Math.sin(psi);
+    const foldAxis = k => [k * cp, Math.abs(k) % 2 === 1 ? sp : 0];
+    const activeRooms = parsedLayout.rooms.filter(r => r.lvl === state.level);
+    const panels = [];
+    let cells = 0, maxEdgeErr = 0, maxPlanErr = 0;
+
+    const check = (q, expected) => {
+      for (let i = 0; i < 4; i++) {
+        maxEdgeErr = Math.max(maxEdgeErr, Math.abs(len(sub(q[(i+1)%4], q[i])) - expected[i]));
+      }
+      const n = normal(q);
+      for (const p of q) maxPlanErr = Math.max(maxPlanErr, Math.abs(dot(sub(p, q[0]), n)));
+    };
+
+    for (const r of activeRooms) {
+      const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      for (const [x, y] of r.cells) {
+        cells++;
+        if (r.isHoriz) {
+          const cx = x * PITCH;
+          const [yB, zB] = foldAxis(y - 1);
+          const [yM, zM] = foldAxis(y);
+          const [yT, zT] = foldAxis(y + 1);
+          const qB = [[cx-1.5,yM,zM],[cx+1.5,yM,zM],[cx+0.75,yB,zB],[cx-0.75,yB,zB]];
+          const qT = [[cx-1.5,yM,zM],[cx+1.5,yM,zM],[cx+0.75,yT,zT],[cx-0.75,yT,zT]];
+          check(qB, [3.0, 1.25, 1.5, 1.25]);
+          check(qT, [3.0, 1.25, 1.5, 1.25]);
+          panels.push({ pts: qB, n: normal(qB), col, top: false });
+          panels.push({ pts: qT, n: normal(qT), col, top: true });
+        } else {
+          const cy = y * PITCH;
+          const [xL, zL] = foldAxis(x - 1);
+          const [xM, zM] = foldAxis(x);
+          const [xR, zR] = foldAxis(x + 1);
+          const qL = [[xM,cy-1.5,zM],[xM,cy+1.5,zM],[xL,cy+0.75,zL],[xL,cy-0.75,zL]];
+          const qR = [[xM,cy-1.5,zM],[xM,cy+1.5,zM],[xR,cy+0.75,zR],[xR,cy-0.75,zR]];
+          check(qL, [3.0, 1.25, 1.5, 1.25]);
+          check(qR, [3.0, 1.25, 1.5, 1.25]);
+          panels.push({ pts: qL, n: normal(qL), col, top: false });
+          panels.push({ pts: qR, n: normal(qR), col, top: true });
+        }
+      }
+    }
+
+    document.getElementById('room-legend').innerHTML = activeRooms.map(r => {
+      const c = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      return `<span><span class="sw" style="background:rgb(${c[0]},${c[1]},${c[2]})"></span>${r.name} (${r.cells.length})</span>`;
+    }).join('');
+
+    return { panels, cells, maxEdgeErr, maxPlanErr };
+  }
+
+  function buildMiuraPanels() {
+    const psi = state.psiDeg * Math.PI / 180.0;
+    const sa = Math.sin(ALPHA), ca = Math.cos(ALPHA);
+    const st = Math.sin(psi), ct = Math.cos(psi);
+    const denom = Math.sqrt(Math.max(1e-12, 1.0 - (sa * st) * (sa * st)));
+    const sgH = SLANT_LEN * st * sa;
+    const sgL = SLANT_LEN * denom;
+    const sgW = FLAT_LEN * ct / denom;
+    const sgS = FLAT_LEN * st * ca / denom;
+    const rows = 6, cols = 8;
+    const grid = [];
+    for (let r = 0; r <= rows; r++) {
+      const row = [];
+      for (let c = 0; c <= cols; c++) {
+        row.push([c * sgL + (r % 2 === 1 ? sgS : 0), r * sgW, c % 2 === 1 ? sgH : 0]);
+      }
+      grid.push(row);
+    }
+    const panels = [];
+    let maxEdgeErr = 0, maxPlanErr = 0;
+    const exp = [SLANT_LEN, FLAT_LEN, SLANT_LEN, FLAT_LEN];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const q = [grid[r][c], grid[r][c+1], grid[r+1][c+1], grid[r+1][c]];
+        for (let i = 0; i < 4; i++) maxEdgeErr = Math.max(maxEdgeErr, Math.abs(len(sub(q[(i+1)%4], q[i])) - exp[i]));
+        const n = normal(q);
+        for (const p of q) maxPlanErr = Math.max(maxPlanErr, Math.abs(dot(sub(p, q[0]), n)));
+        const col = (r + c) % 2 === 0 ? [56, 189, 248] : [52, 211, 153];
+        panels.push({ pts: q, n, col, top: c % 2 === 0 });
+      }
+    }
+    document.getElementById('room-legend').innerHTML =
+      `<span><span class="sw" style="background:rgb(56,189,248)"></span>Even facets (${rows*cols/2})</span>` +
+      `<span><span class="sw" style="background:rgb(52,211,153)"></span>Odd facets (${rows*cols/2})</span>`;
+    return { panels, cells: rows * cols, maxEdgeErr, maxPlanErr };
+  }
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(r.width * dpr));
+    canvas.height = Math.max(1, Math.floor(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    const w = r.width, h = r.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const data = state.mode === 'level' ? buildLevelPanels() : buildMiuraPanels();
+    document.getElementById('st-cells').textContent = data.cells;
+    document.getElementById('st-panels').textContent = data.panels.length;
+    document.getElementById('st-edge').textContent = data.maxEdgeErr.toExponential(2);
+    document.getElementById('st-plan').textContent = data.maxPlanErr.toExponential(2);
+
+    const psiRad = state.psiDeg * Math.PI / 180.0;
+    const deltaDeg = 2 * Math.atan((4.0/3.0) * Math.sin(psiRad)) * 180.0 / Math.PI;
+    document.getElementById('badge').textContent =
+      `ψ = ${state.psiDeg}° · δ = ${deltaDeg.toFixed(1)}° · edge err ${data.maxEdgeErr.toExponential(1)}`;
+
+    if (data.panels.length === 0) return;
+
+    // Center geometry
+    let ax=0, ay=0, az=0, cnt=0;
+    for (const p of data.panels) for (const q of p.pts) { ax+=q[0]; ay+=q[1]; az+=q[2]; cnt++; }
+    ax/=cnt; ay/=cnt; az/=cnt;
+
+    const cy=Math.cos(state.yaw), sy=Math.sin(state.yaw);
+    const cp=Math.cos(state.pitch), sp=Math.sin(state.pitch);
+    const rot = p => {
+      const dx=p[0]-ax, dy=p[1]-ay, dz=p[2]-az;
+      const x1=dx*cy - dy*sy, y1=dx*sy + dy*cy;
+      return [x1, y1*cp - dz*sp, y1*sp + dz*cp];
+    };
+    const camD = 28;
+    const proj = p => {
+      const rp = rot(p);
+      if (state.view !== 'iso') {
+        const sc = 28 * state.zoom;
+        return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, camD - rp[1]];
+      }
+      const d = Math.max(2, camD - rp[1]);
+      const sc = (620 * state.zoom) / d;
+      return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, d];
+    };
+
+    const light = [0.42, -0.52, 0.74];
+    const isLight = document.documentElement.classList.contains('light');
+    const edgeCol = isLight ? 'rgba(15,23,42,0.58)' : 'rgba(15,23,42,0.82)';
+
+    const sorted = data.panels.map(f => {
+      const pts = f.pts.map(proj);
+      const avgD = pts.reduce((s,q)=>s+q[2],0)/pts.length;
+      const rn = rot(f.n);
+      const shade = Math.abs(rn[0]*light[0] + rn[1]*(-light[1]) + rn[2]*light[2]);
+      return { f, pts, avgD, shade };
+    }).sort((a,b) => b.avgD - a.avgD);
+
+    for (const it of sorted) {
+      const c = it.f.col, lit = (it.f.top ? 0.62 : 0.48) + it.shade * 0.42;
+      ctx.beginPath();
+      it.pts.forEach((q,i) => i===0 ? ctx.moveTo(q[0],q[1]) : ctx.lineTo(q[0],q[1]));
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${Math.min(255,Math.round(c[0]*lit))},${Math.min(255,Math.round(c[1]*lit))},${Math.min(255,Math.round(c[2]*lit))},0.92)`;
+      ctx.fill();
+      ctx.strokeStyle = edgeCol;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+  }
+
+  function applySyntax(label) {
+    const raw = document.getElementById('spec').value;
+    parsedLayout = parseHyweAndGrow(raw);
+    const msg = document.getElementById('hyw-msg');
+    const selLvl = document.getElementById('sel-level');
+    if (parsedLayout.levels.length === 0) {
+      msg.textContent = 'No valid L#(Q=...)(id/size/label) tokens found.';
+      msg.style.color = '#f43f5e';
+      return;
+    }
+    selLvl.innerHTML = parsedLayout.levels.map(l => `<option value="${l}">L${l}</option>`).join('');
+    if (!parsedLayout.levels.includes(state.level)) state.level = parsedLayout.levels[0];
+    selLvl.value = String(state.level);
+    const lvlCells = parsedLayout.rooms.filter(r => r.lvl === state.level).reduce((s,r)=>s+r.cells.length, 0);
+    msg.textContent = `${label ? label + ' · ' : ''}${parsedLayout.levels.length} level(s) · L${state.level}: ${lvlCells} hexels`;
+    msg.style.color = 'var(--ok)';
+    draw();
+  }
+
+  async function loadHfGallery() {
+    const sel = document.getElementById('hfDatasetSelect');
+    const badge = document.getElementById('hfBadge');
+    try {
+      const res = await fetch('https://datasets-server.huggingface.co/rows?dataset=vykrum/hywe-spatial-dataset&config=default&split=train&offset=0&length=100');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      hfItems = (data.rows || [])
+        .map(r => r.row)
+        .filter(r => r && typeof r.definition === 'string' && r.definition.trim().length > 0)
+        .sort((a, b) => {
+          if (!!b.isFeatured !== !!a.isFeatured) return b.isFeatured ? 1 : -1;
+          const ta = (a.typology || '').localeCompare(b.typology || '');
+          return ta !== 0 ? ta : (a.explorationDescription || '').localeCompare(b.explorationDescription || '');
+        });
+      badge.textContent = `${hfItems.length} live items`;
+      sel.innerHTML = '<option value="">Choose a layout from HF gallery…</option>' +
+        hfItems.map((it, i) => {
+          const title = (it.explorationDescription || it.typology || `Layout ${i+1}`).trim();
+          const star = it.isFeatured ? '★ ' : '';
+          return `<option value="${i}">${star}${title} (${it.typology} · ${it.levelsCount||1}L · ${it.spacesCount||'?'}S)</option>`;
+        }).join('');
+    } catch {
+      sel.innerHTML = '<option value="">HF gallery unavailable — edit syntax below</option>';
+      sel.disabled = true;
+    }
+  }
+
+  document.getElementById('hfDatasetSelect').addEventListener('change', e => {
+    const idx = e.target.value;
+    if (idx === '') return;
+    const it = hfItems[parseInt(idx, 10)];
+    if (!it) return;
+    document.getElementById('spec').value = it.definition;
+    document.getElementById('hfActiveMeta').textContent = `${it.typology || ''} · ${it.levelsCount||1}L · ${it.spacesCount||'?'}S`;
+    state.level = 0;
+    state.mode = 'level';
+    document.querySelectorAll('.mode-btn').forEach(b => b.dataset.active = String(b.dataset.mode === 'level'));
+    applySyntax((it.explorationDescription || '').trim());
+  });
+
+  document.getElementById('btn-gen').addEventListener('click', () => applySyntax());
+  document.getElementById('sel-level').addEventListener('change', e => {
+    state.level = parseInt(e.target.value, 10);
+    draw();
+  });
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+    state.mode = b.dataset.mode;
+    document.querySelectorAll('.mode-btn').forEach(x => x.dataset.active = String(x.dataset.mode === state.mode));
+    draw();
+  }));
+  document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', () => {
+    state.view = b.dataset.view;
+    document.querySelectorAll('.view-btn').forEach(x => x.dataset.active = String(x.dataset.view === state.view));
+    if (state.view === 'iso') { state.yaw = -0.62; state.pitch = 0.56; }
+    else if (state.view === 'plan') { state.yaw = 0; state.pitch = Math.PI/2; }
+    else { state.yaw = 0; state.pitch = 0; }
+    draw();
+  }));
+  document.getElementById('sl-psi').addEventListener('input', e => {
+    state.psiDeg = parseInt(e.target.value, 10);
+    document.getElementById('v-psi').textContent = `${state.psiDeg}°`;
+    draw();
+  });
+  canvas.addEventListener('pointerdown', e => { state.drag=true; state.lx=e.clientX; state.ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!state.drag) return;
+    if (state.view !== 'iso') { state.view='iso'; document.querySelectorAll('.view-btn').forEach(b=>b.dataset.active=String(b.dataset.view==='iso')); }
+    state.yaw += (e.clientX - state.lx)*0.008;
+    state.pitch = Math.max(-1.56, Math.min(1.56, state.pitch + (e.clientY - state.ly)*0.008));
+    state.lx = e.clientX; state.ly = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => state.drag=false);
+  canvas.addEventListener('pointercancel', () => state.drag=false);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.15, Math.min(3.0, state.zoom*(e.deltaY>0?0.88:1.12))); draw(); }, { passive: false });
+  document.getElementById('btn-theme').addEventListener('click', e => {
+    const isLight = document.documentElement.classList.toggle('light');
+    e.currentTarget.textContent = isLight ? 'Dark Mode' : 'Light Mode'; draw();
+  });
+  window.addEventListener('resize', () => { resize(); draw(); });
+
+  resize();
+  applySyntax('Default');
+  loadHfGallery();
+})();
+</script>
+</body>
+</html>

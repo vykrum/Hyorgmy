@@ -10,5 +10,6 @@
 
   <ItemGroup>
     <Compile Include="Dodecahedron.fs" />
+    <Compile Include="Origami3x2.fs" />
   </ItemGroup>
 </Project>
