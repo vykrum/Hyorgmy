@@ -246,6 +246,7 @@
   function parseHyweAndGrow(text) {
     const rooms = [];
     const levelSet = new Set();
+    const levelBounds = {};
     const k3 = (x,y,z) => `${x},${y},${z}`;
     const levelRegex = /L(\d+)((?:\([^)]*\))*)/gi;
     let match, ci = 0;
@@ -277,13 +278,14 @@
         if (parts.length >= 2) {
           const id = parts[0].trim();
           const rawSz = parseFloat(parts[1]) || 4;
-          const sz = Math.max(1, Math.min(20, Math.round(rawSz / 4.5)));
+          const sz = Math.max(1, Math.min(60, Math.round(rawSz / 4.5)));
           const name = (parts[2] || id).trim();
           defs.push({ id: `${lvl}:${id}`, size: sz, name });
         }
       }
       if (defs.length === 0) continue;
       levelSet.add(lvl);
+      levelBounds[lvl] = { outerPolys, islandPolys, isHoriz };
 
       // Respect outer boundary O= and exclude open-court islands I=
       const hasOuter = outerPolys.length > 0;
@@ -396,7 +398,7 @@
 
       defs.forEach((d, i) => rooms.push({ id: d.id, name: d.name, lvl, ci: ci++, isHoriz, cells: clusters[i] }));
     }
-    return { levels: Array.from(levelSet).sort((a,b)=>a-b), rooms };
+    return { levels: Array.from(levelSet).sort((a,b)=>a-b), rooms, levelBounds };
   }
 
   const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
@@ -557,11 +559,12 @@
     const seenEdge = new Set();
     let cells = 0, maxBarErr = 0, maxZ = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
-    // Collect min q2 across active level for clean accordion origin
+    // Collect min q2 across active level for clean accordion origin (use hy for Vertical!)
     let qMin = Infinity, qMax = -Infinity;
     for (const r of activeRooms) {
-      for (const [hx] of r.cells) {
-        const cKX = 3 * Math.round(hx / 2);
+      for (const [hx, hy] of r.cells) {
+        const axisCoord = r.isHoriz ? hx : hy;
+        const cKX = 3 * Math.round(axisCoord / 2);
         const q = Math.floor((cKX - 1) / 3);
         qMin = Math.min(qMin, q);
         qMax = Math.max(qMax, q + 2);
@@ -786,6 +789,28 @@
         ctx.stroke();
       }
       ctx.setLineDash([]);
+      // Draw O= boundary and I= open-court cutouts in flat undeformed state
+      const lb = (parsedLayout.levelBounds || {})[state.level];
+      const showBounds = lb && (isHex ? (state.tZ === 0 && state.tY === 0 && state.tX === 0) : (state.foldPct === 0));
+      if (showBounds) {
+        const drawPoly = (poly, stroke, lw, dash) => {
+          ctx.beginPath();
+          ctx.setLineDash(dash);
+          poly.forEach(([px, py], i) => {
+            const wx = lb.isHoriz ? px * PITCH : px;
+            const wy = lb.isHoriz ? py : py * PITCH;
+            const q = proj([wx, wy, 0]);
+            if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+          });
+          ctx.closePath();
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        };
+        for (const op of lb.outerPolys) drawPoly(op, 'rgba(148,163,184,0.45)', 1.2, [6, 5]);
+        for (const ip of lb.islandPolys) drawPoly(ip, 'rgba(245,158,11,0.9)', 1.9, [5, 4]);
+        ctx.setLineDash([]);
+      }
       for (const n of data.nodes) {
         const q = proj(n.p);
         ctx.beginPath();
@@ -906,6 +931,106 @@
     }
   }
 
+  function parseHfConfiguration(configList, defStr) {
+    if (!Array.isArray(configList) || configList.length === 0) return null;
+    // Extract room names, orientation Q=, O=, and I= per level from definition
+    const levelMeta = {};
+    const lvlRe = /L(\d+)((?:\([^)]*\))*)/gi;
+    let m;
+    while ((m = lvlRe.exec(defStr || '')) !== null) {
+      const lvl = parseInt(m[1], 10);
+      const body = m[2] || '';
+      const meta = { isHoriz: true, outerPolys: [], islandPolys: [], names: {} };
+      const tokRe = /\(([^)]*)\)/g;
+      let tok;
+      while ((tok = tokRe.exec(body)) !== null) {
+        const inner = tok[1].trim();
+        if (!inner) continue;
+        if (inner.includes('=')) {
+          for (const kv of inner.split('/')) {
+            const eq = kv.indexOf('=');
+            if (eq < 0) continue;
+            const k = kv.slice(0, eq).trim().toUpperCase();
+            const v = kv.slice(eq + 1).trim();
+            if (k === 'Q' && v) meta.isHoriz = v.toUpperCase().startsWith('H');
+            else if (k === 'O' && v) meta.outerPolys = parsePolys(v);
+            else if (k === 'I' && v) meta.islandPolys = parsePolys(v);
+          }
+        } else {
+          const p = inner.split('/');
+          if (p.length >= 2) meta.names[p[0].trim()] = (p[2] || p[0]).trim();
+        }
+      }
+      levelMeta[lvl] = meta;
+    }
+
+    const fromB36 = s => {
+      const t = s.trim().toUpperCase();
+      if (!t) return NaN;
+      const neg = t.startsWith('-');
+      const v = parseInt(neg ? t.slice(1) : t, 36);
+      return Number.isFinite(v) ? (neg ? -v : v) : NaN;
+    };
+
+    const rooms = [];
+    const levelSet = new Set();
+    const levelBounds = {};
+    const roomSeenId = new Map();
+    let ci = 0;
+
+    for (const cfg of configList) {
+      if (typeof cfg !== 'string') continue;
+      // Match L#(...) blocks inside the configuration string
+      const blockRe = /L(\d+)\(([^)]*)\)/gi;
+      let bm;
+      while ((bm = blockRe.exec(cfg)) !== null) {
+        const lvl = parseInt(bm[1], 10);
+        const parts = bm[2].split('|');
+        if (parts.length < 2) continue;
+        const meta = levelMeta[lvl] || { isHoriz: true, outerPolys: [], islandPolys: [], names: {} };
+        levelSet.add(lvl);
+        levelBounds[lvl] = { outerPolys: meta.outerPolys, islandPolys: meta.islandPolys, isHoriz: meta.isHoriz };
+
+        const ids = parts[0].trim().split(';').map(s => s.trim());
+        const roomGroups = parts[1].trim().split(';');
+        const levelCellUsed = new Set();
+
+        for (let i = 0; i < Math.min(ids.length, roomGroups.length); i++) {
+          const rawId = ids[i];
+          if (!rawId) continue;
+          const key = `${lvl}:${rawId}`;
+          if (roomSeenId.has(key)) continue;
+          const toks = roomGroups[i].trim().split(',');
+          const cells = [];
+          const localSeen = new Set();
+          for (let j = 0; j + 1 < toks.length; j += 2) {
+            const x = fromB36(toks[j]);
+            const y = fromB36(toks[j + 1]);
+            if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+            const ck = `${x},${y}`;
+            if (localSeen.has(ck) || levelCellUsed.has(ck)) continue;
+            localSeen.add(ck);
+            levelCellUsed.add(ck);
+            cells.push([x, y]);
+          }
+          if (cells.length === 0) continue;
+          roomSeenId.set(key, true);
+          rooms.push({
+            id: key,
+            name: meta.names[rawId] || rawId,
+            lvl,
+            ci: ci++,
+            isHoriz: meta.isHoriz,
+            cells,
+          });
+        }
+      }
+    }
+
+    if (rooms.length === 0) return null;
+    return { levels: Array.from(levelSet).sort((a,b) => a - b), rooms, levelBounds };
+  }
+
   document.getElementById('hfDatasetSelect').addEventListener('change', e => {
     const idx = e.target.value;
     if (idx === '') return;
@@ -914,7 +1039,22 @@
     document.getElementById('spec').value = it.definition;
     document.getElementById('hfActiveMeta').textContent = `${it.typology || ''} · ${it.levelsCount||1}L · ${it.spacesCount||'?'}S`;
     state.level = 0;
-    applySyntax((it.explorationDescription || '').trim());
+    const title = (it.explorationDescription || '').trim();
+    const exact = parseHfConfiguration(it.configuration, it.definition);
+    if (exact && exact.levels.length > 0) {
+      parsedLayout = exact;
+      const selLvl = document.getElementById('sel-level');
+      selLvl.innerHTML = exact.levels.map(l => `<option value="${l}">L${l}</option>`).join('');
+      state.level = exact.levels[0];
+      selLvl.value = String(state.level);
+      const lvlCells = exact.rooms.filter(r => r.lvl === state.level).reduce((s, r) => s + r.cells.length, 0);
+      const msg = document.getElementById('hyw-msg');
+      msg.textContent = `${title ? title + ' · ' : ''}exact HF layout · L${state.level}: ${lvlCells} hexels`;
+      msg.style.color = 'var(--ok)';
+      draw();
+    } else {
+      applySyntax(title);
+    }
   });
 
   document.getElementById('btn-gen').addEventListener('click', () => applySyntax());
