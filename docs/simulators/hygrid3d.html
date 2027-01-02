@@ -413,15 +413,15 @@
       const x1 = p[0]*cy - p[1]*sy, y1 = p[0]*sy + p[1]*cy;
       return [x1, y1*cp - p[2]*sp, y1*sp + p[2]*cp];
     };
-    const camD = 18;
+    const camD = 24;
     const proj = p => {
       const rp = rot(p);
       if (state.view === 'plan') {
-        const sc = 36 * state.zoom;
+        const sc = 26 * state.zoom;
         return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, camD - rp[1]];
       }
       const d = Math.max(2, camD - rp[1]);
-      const sc = (620 * state.zoom) / d;
+      const sc = (540 * state.zoom) / d;
       return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, d];
     };
 
@@ -481,7 +481,7 @@
   });
   canvas.addEventListener('pointerup', () => state.drag=false);
   canvas.addEventListener('pointercancel', () => state.drag=false);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.5, Math.min(2.0, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); draw(); }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.15, Math.min(3.0, state.zoom * (e.deltaY > 0 ? 0.88 : 1.12))); draw(); }, { passive: false });
 
   document.getElementById('sl-count').addEventListener('input', e => { state.count = parseInt(e.target.value,10); document.getElementById('val-count').textContent = state.count; rebuild(); draw(); });
   document.getElementById('sl-maxz').addEventListener('input', e => { state.maxZ = parseInt(e.target.value,10); document.getElementById('val-maxz').textContent = state.maxZ; rebuild(); draw(); });

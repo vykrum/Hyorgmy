@@ -451,15 +451,15 @@
       const x1=p[0]*cy - p[1]*sy, y1=p[0]*sy + p[1]*cy;
       return [x1, y1*cp - p[2]*sp, y1*sp + p[2]*cp];
     };
-    const camD = 22;
+    const camD = 32;
     const proj = p => {
       const rp = rot(p);
       if (state.view !== 'iso') {
-        const sc = 28 * state.zoom;
+        const sc = 20 * state.zoom;
         return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, camD - rp[1]];
       }
       const d = Math.max(2, camD - rp[1]);
-      const sc = (640 * state.zoom) / d;
+      const sc = (540 * state.zoom) / d;
       return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, d];
     };
     const light = [0.42, -0.52, 0.74];
@@ -497,7 +497,7 @@
   });
   canvas.addEventListener('pointerup', () => state.drag=false);
   canvas.addEventListener('pointercancel', () => state.drag=false);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.5, Math.min(2.2, state.zoom*(e.deltaY>0?0.92:1.08))); draw(); }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.15, Math.min(3.0, state.zoom*(e.deltaY>0?0.88:1.12))); draw(); }, { passive: false });
 
   function runCustomHywe() {
     const raw = document.getElementById('hyw-input').value;

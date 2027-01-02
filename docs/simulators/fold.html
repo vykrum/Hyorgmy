@@ -756,7 +756,7 @@
   canvas.addEventListener('pointercancel', () => state.dragging = false);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    state.zoom = Math.max(0.55, Math.min(1.9, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    state.zoom = Math.max(0.15, Math.min(3.0, state.zoom * (e.deltaY > 0 ? 0.88 : 1.12)));
   }, { passive: false });
 
   document.getElementById('sl-fold').addEventListener('input', e => {
