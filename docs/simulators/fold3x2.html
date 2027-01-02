@@ -155,13 +155,23 @@
             </div>
             <div id="ctrl-zyx" style="display:flex; flex-direction:column; gap:8px;">
               <label class="slider">
-                <div class="row"><span>1. Pinch Y (<code>y → 0</code>)</span><span id="v-ty" class="mono">0%</span></div>
+                <div class="row"><span>1. Pinch Y (<code>y → w</code>)</span><span id="v-ty" class="mono">0%</span></div>
                 <input id="sl-ty" type="range" min="0" max="100" step="1" value="0" />
               </label>
               <label class="slider">
                 <div class="row"><span>2. Z-Fold X (<code>bundle</code>)</span><span id="v-tx" class="mono">0%</span></div>
                 <input id="sl-tx" type="range" min="0" max="100" step="1" value="0" />
               </label>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+                <label class="slider">
+                  <div class="row"><span>Bar Width <code>w</code></span><span id="v-bw" class="mono">0.06</span></div>
+                  <input id="sl-bw" type="range" min="0" max="0.30" step="0.01" value="0.06" />
+                </label>
+                <label class="slider">
+                  <div class="row"><span>Bar Depth <code>h</code></span><span id="v-bh" class="mono">0.06</span></div>
+                  <input id="sl-bh" type="range" min="0" max="0.30" step="0.01" value="0.06" />
+                </label>
+              </div>
             </div>
           </div>
 
@@ -206,7 +216,7 @@
   ];
 
   const state = {
-    mode: 'hex', foldPct: 0, tZ: 0, tY: 0, tX: 0, capHeight: 1.4, level: 0,
+    mode: 'hex', foldPct: 0, tZ: 0, tY: 0, tX: 0, barW: 0.06, barH: 0.06, capHeight: 1.4, level: 0,
     view: 'iso', yaw: -0.62, pitch: 0.56, zoom: 1.0, drag: false, lx: 0, ly: 0,
   };
 
@@ -528,14 +538,16 @@
     const lSlant = 1.25;
     const lFlat  = 1.5;
 
-    // Flat z = 0 hex grid: exact bar-length preservation during Y pinch and X Z-fold
+    // Flat z = 0 hex grid: exact bar-length preservation with real thickness (w, h)
     const dz = 0.0;
     const dxF = lFlat;
     const dyBase = 1.0;
-    // Stage 1: pinch Y -> 0 (exact bar-length preservation)
-    const dyS = dyBase * (1 - tY);
+    const dyMin = Math.min(0.95, state.barW); // Physical stop when parallel bars touch at width w
+    const thetaMinDeg = Math.asin(Math.min(1, dyMin / lSlant)) * 180 / Math.PI;
+    // Stage 1: pinch Y -> dyMin (exact bar-length preservation)
+    const dyS = dyMin + (dyBase - dyMin) * (1 - tY);
     const dxS = Math.sqrt(Math.max(0, lSlant * lSlant - dyS * dyS));
-    // Stage 2: accordion Z-fold along the long axis (exact bar-length preservation)
+    // Stage 2: accordion Z-fold along the long axis with offset-hinge layer stacking (h)
     const foldAng = tX * (Math.PI * 0.5);
     const ca = Math.cos(foldAng), sa = Math.sin(foldAng);
     const pitch = 0.5 * (dxF + dxS);
@@ -543,7 +555,8 @@
     const activeRooms = parsedLayout.rooms.filter(r => r.lvl === state.level);
     const bars = [], nodes = [];
     const seenEdge = new Set();
-    let cells = 0, maxBarErr = 0, maxZ = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let cells = 0, maxBarErr = 0, maxZ = 0, minZ = Infinity, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let bandCount = 0;
 
     // Reference origin for clean accordion Z-fold (even/odd column alternation)
     let pMin = Infinity;
@@ -555,14 +568,15 @@
     }
     if (!isFinite(pMin)) pMin = 0;
 
-    // Exact continuous triangle-wave Z-fold preserves every segment length along the strip
+    // Exact continuous triangle-wave Z-fold with thick-origami Z-layer offset (band * h * tX)
     const period = dxF + dxS;
     const zFold = u => {
       const rel = Math.max(0, u - pMin);
       const band = Math.floor(rel / period);
+      if (band + 1 > bandCount) bandCount = band + 1;
       const rem = rel - band * period;
       const fx = rel * ca;
-      const fz = ((band % 2 === 0) ? rem : (period - rem)) * sa;
+      const fz = ((band % 2 === 0) ? rem : (period - rem)) * sa + band * state.barH * tX;
       return [fx, fz];
     };
 
@@ -598,7 +612,8 @@
           }
           vs.push([px, py, pz]);
           nodes.push({ p: [px, py, pz], kind: i % 2 === 1 ? 'ridge' : 'valley', col });
-          maxZ = Math.max(maxZ, Math.abs(pz));
+          maxZ = Math.max(maxZ, pz);
+          minZ = Math.min(minZ, pz);
           minX = Math.min(minX, px); maxX = Math.max(maxX, px);
           minY = Math.min(minY, py); maxY = Math.max(maxY, py);
         }
@@ -620,11 +635,13 @@
 
     const spanX = isFinite(maxX - minX) ? (maxX - minX) : 0;
     const spanY = isFinite(maxY - minY) ? (maxY - minY) : 0;
+    const spanZ = isFinite(maxZ - minZ) ? (maxZ - minZ) : 0;
+    const stackH = bandCount * state.barH * tX;
     document.getElementById('room-legend').innerHTML =
-      `<span><span class="sw" style="background:#38bdf8"></span>Flat bars (L=${lFlat.toFixed(2)})</span>` +
-      `<span><span class="sw" style="background:#cbd5e1"></span>Slant bars (L=${lSlant.toFixed(2)})</span>`;
+      `<span><span class="sw" style="background:#38bdf8"></span>Flat (L=${lFlat.toFixed(2)}, w=${state.barW.toFixed(2)})</span>` +
+      `<span><span class="sw" style="background:#cbd5e1"></span>Slant (L=${lSlant.toFixed(2)}, h=${state.barH.toFixed(2)})</span>`;
 
-    return { bars, nodes, cells, maxBarErr, maxZ, spanX, spanY };
+    return { bars, nodes, cells, maxBarErr, maxZ, spanX, spanY, spanZ, stackH, thetaMinDeg, bandCount };
   }
 
   function buildFrame() {
@@ -705,12 +722,14 @@
       document.getElementById('st-edge').textContent = data.maxBarErr.toExponential(2);
       document.getElementById('st-thick').textContent = isHex ? `${data.spanX.toFixed(1)}×${data.spanY.toFixed(1)}` : data.maxZ.toFixed(3);
       if (isHex) {
+        document.getElementById('st-thick').textContent = `${data.spanX.toFixed(1)}×${data.spanY.toFixed(1)}×${data.spanZ.toFixed(1)}`;
         document.getElementById('badge').textContent =
-          `Bundle · Y=${state.tY}% X=${state.tX}% · span ${data.spanX.toFixed(1)}×${data.spanY.toFixed(1)} · err ${data.maxBarErr.toExponential(1)}`;
+          `Bundle ${data.spanX.toFixed(1)}×${data.spanY.toFixed(1)}×${data.spanZ.toFixed(1)} · θmin=${data.thetaMinDeg.toFixed(1)}° · stack=${data.stackH.toFixed(2)}`;
         document.getElementById('formula-box').innerHTML =
-          `<strong>Hex Grid Bundling (flat z=0)</strong><br />` +
-          `1. Pinch Y → 1D strip along X<br />` +
-          `2. Z-Fold X → compact bundle`;
+          `<strong>Thickness-Aware Bundling</strong><br />` +
+          `<code>w=${state.barW.toFixed(2)}</code> → θ<sub>min</sub>=<code>${data.thetaMinDeg.toFixed(1)}°</code> (Y stop)<br />` +
+          `<code>h=${state.barH.toFixed(2)}</code> × ${data.bandCount} bands → stack <code>${data.stackH.toFixed(2)}</code><br />` +
+          `1. Pinch Y → 2. Z-Fold X (offset hinges)`;
       } else {
         const locked = state.foldPct === 0;
         document.getElementById('badge').textContent =
@@ -1079,6 +1098,16 @@
   document.getElementById('sl-tx').addEventListener('input', e => {
     state.tX = parseInt(e.target.value, 10);
     document.getElementById('v-tx').textContent = `${state.tX}%`;
+    draw();
+  });
+  document.getElementById('sl-bw').addEventListener('input', e => {
+    state.barW = parseFloat(e.target.value);
+    document.getElementById('v-bw').textContent = state.barW.toFixed(2);
+    draw();
+  });
+  document.getElementById('sl-bh').addEventListener('input', e => {
+    state.barH = parseFloat(e.target.value);
+    document.getElementById('v-bh').textContent = state.barH.toFixed(2);
     draw();
   });
   canvas.addEventListener('pointerdown', e => { state.drag=true; state.lx=e.clientX; state.ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
