@@ -4,41 +4,51 @@ open System.Collections.Generic
 open Hywe.Core
 
 /// <summary>
-/// Pure-integer 12×8 (w=3, h=4, 3–4–5 Pythagorean triple) Elongated Dodecahedron massing engine
-/// driven directly by <see cref="Hywe.Core"/> <c>Coxel</c> and <c>Zaxel</c> multi-level definitions.
+/// Dyadic 3×2 (w=0.75, h=1.0, pitch=9/8=1.125) Elongated Dodecahedron massing engine
+/// matching <c>Hywe.Core.Asxel.Dodeca3x2</c>, driven directly by <see cref="Hywe.Core"/>
+/// <c>Coxel</c> and <c>Zaxel</c> multi-level definitions.
 /// </summary>
 /// <remarks>
-/// Every Horizontal cell has exact integer vertices (-6,0)(-3,4)(3,4)(6,0)(3,-4)(-3,-4) with
-/// exact integer edge lengths 6 (flat) and 5 (slanted), aspect ratio 3:2 (1.5000), and flat-edge
-/// ratio 1/2 — yielding a single-shape, zero-filler, 100% space-filling 12-face convex crystal.
+/// Every Horizontal cell has exact dyadic vertices (-1.5,0)(-0.75,1)(0.75,1)(1.5,0)(0.75,-1)(-0.75,-1)
+/// (shifted: (0,1)(0.75,2)(2.25,2)(3,1)(2.25,0)(0.75,0)) with edge lengths 1.5 (flat) and 1.25 (slanted),
+/// area 4.5, aspect ratio 3:2, and flat-edge ratio 1/2 — yielding a single-shape, zero-filler,
+/// 100% space-filling 12-face convex crystal with untouched integer logical Hexel centers.
 /// </remarks>
 module Dodecahedron =
 
-    /// <summary>Canonical half-flat-edge width w = 3 (total width = 4w = 12).</summary>
+    /// <summary>Canonical half-flat-edge width w = 0.75 (total width = 4w = 3.0).</summary>
     [<Literal>]
-    let W = 3
+    let W = 0.75
 
-    /// <summary>Canonical half-height h = 4 (total height = 2h = 8).</summary>
+    /// <summary>Canonical half-height h = 1.0 (total height = 2h = 2.0).</summary>
     [<Literal>]
-    let H = 4
+    let H = 1.0
 
-    /// <summary>Base 12×8 Horizontal hexagon vertices centered at (0, 0).</summary>
-    let baseHexHorizontal : (int * int)[] = [|
-        (-2 * W,  0); (-W,  H); ( W,  H)
-        ( 2 * W,  0); ( W, -H); (-W, -H)
+    /// <summary>Exact dyadic pitch factor (9/8 = 1.125) mapping logical Hexel centers to 3×2 space.</summary>
+    [<Literal>]
+    let PitchScale = 1.125
+
+    /// <summary>Physical unit area of one 3×2 dodecahedron cell.</summary>
+    [<Literal>]
+    let CellArea = 4.5
+
+    /// <summary>Base 3×2 Horizontal hexagon vertices centered at (0, 0).</summary>
+    let baseHexHorizontal : (float * float)[] = [|
+        (-2.0 * W,  0.0); (-W,  H); ( W,  H)
+        ( 2.0 * W,  0.0); ( W, -H); (-W, -H)
     |]
 
-    /// <summary>Base 8×12 Vertical hexagon vertices centered at (0, 0) (exact transpose).</summary>
-    let baseHexVertical : (int * int)[] = [|
-        ( 0, -2 * W); ( H, -W); ( H,  W)
-        ( 0,  2 * W); (-H,  W); (-H, -W)
+    /// <summary>Base 2×3 Vertical hexagon vertices centered at (0, 0) (exact transpose).</summary>
+    let baseHexVertical : (float * float)[] = [|
+        ( 0.0, -2.0 * W); ( H, -W); ( H,  W)
+        ( 0.0,  2.0 * W); (-H,  W); (-H, -W)
     |]
 
-    /// <summary>Maps a Hywe.Core Hexel planar coordinate into its exact 1:1 12×8 integer center (cx, cy).</summary>
-    let toDodecaCenter (sqn: Hexel.Sqn) (x: int) (y: int) : int * int =
+    /// <summary>Maps a Hywe.Core Hexel planar coordinate into its exact 3×2 dyadic center (cx, cy).</summary>
+    let toDodecaCenter (sqn: Hexel.Sqn) (x: int) (y: int) : float * float =
         match sqn with
-        | Hexel.Horizontal -> (9 * (x / 2), 4 * y)
-        | Hexel.Vertical -> (4 * x, 9 * (y / 2))
+        | Hexel.Horizontal -> (float x * PitchScale, float y)
+        | Hexel.Vertical -> (float x, float y * PitchScale)
 
     /// <summary>A single flat quad face of an elongated dodecahedron room shell.</summary>
     type MassingFace = {
@@ -81,13 +91,12 @@ module Dodecahedron =
 
     /// <summary>
     /// Compiles an array of <see cref="Hywe.Core.Coxel.Cxl"/> rooms into a 100% space-filling,
-    /// zero-filler 12×8 Elongated Dodecahedron 3D massing with per-room opposing-face shell dissolution.
+    /// zero-filler 3×2 Elongated Dodecahedron 3D massing with per-room opposing-face shell dissolution.
     /// </summary>
     let fromCoxels (beltHeight: float) (capHeight: float) (dissolveSameRoom: bool) (cxls: Coxel.Cxl[]) : MassingResult =
         let b = beltHeight * 0.5
         let c = capHeight * 0.5
         let step = 2.0 * b
-        let scale = 1.0 / 3.0 // normalizes 12×8 coords so width = 4.0, height = 2.667
 
         // Build occupancy map: (x, y, z) -> rfid
         let ownerMap = Dictionary<int64, string>()
@@ -123,12 +132,11 @@ module Dodecahedron =
             let sign = if odd then -1.0 else 1.0
             let isHoriz = match cxl.Seqn with | Hexel.Horizontal -> true | Hexel.Vertical -> false
             let rawCx, rawCy = toDodecaCenter cxl.Seqn x y
-            let ox = (float rawCx + (if odd then (if isHoriz then float W else float H) else 0.0)) * scale
-            let oy = (float rawCy + (if odd then (if isHoriz then float H else float W) else 0.0)) * scale
+            let ox = rawCx + (if odd then (if isHoriz then W else H) else 0.0)
+            let oy = rawCy + (if odd then (if isHoriz then H else W) else 0.0)
             let oz = float z * step
 
-            let baseHex = if isHoriz then baseHexHorizontal else baseHexVertical
-            let v2D = baseHex |> Array.map (fun (px, py) -> float px * scale, float py * scale)
+            let v2D = if isHoriz then baseHexHorizontal else baseHexVertical
             let pt (vx, vy) dz = (ox + vx * sign, oy + vy * sign, oz + dz)
 
             // Exact coplanar alternating cap heights: z_apex + z_valley = 2 * z_ridge
@@ -202,7 +210,7 @@ module Dodecahedron =
 
     /// <summary>
     /// Compiles a real multi-level <c>Hywe</c> <c>.hyw</c> program string directly into a
-    /// 12×8 Elongated Dodecahedron 3D massing using <see cref="Hywe.Core.Zaxel.generateMultiLevelLayout"/>.
+    /// 3×2 Elongated Dodecahedron 3D massing using <see cref="Hywe.Core.Zaxel.generateMultiLevelLayout"/>.
     /// </summary>
     let fromHyweProgram (hyweStr: string) (beltHeight: float) (capHeight: float) (dissolveSameRoom: bool) : MassingResult =
         let rooms, _, _, _ = Zaxel.generateMultiLevelLayout hyweStr "0,0" [||] None None None

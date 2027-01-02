@@ -5,38 +5,38 @@ open Hywe.Core
 open Hyorgmy.Core.Dodecahedron
 
 [<Fact>]
-let ``12x8 base hexagon uses exact 3-4-5 integer edge lengths and 3-2 aspect`` () =
+let ``3x2 base hexagon matches exact dyadic dimensions, edge lengths, and area 4.5`` () =
     let v = baseHexHorizontal
     Assert.Equal(6, v.Length)
     let minX = v |> Array.map fst |> Array.min
     let maxX = v |> Array.map fst |> Array.max
     let minY = v |> Array.map snd |> Array.min
     let maxY = v |> Array.map snd |> Array.max
-    Assert.Equal(12, maxX - minX)
-    Assert.Equal(8, maxY - minY)
+    Assert.Equal(3.0, maxX - minX, 12)
+    Assert.Equal(2.0, maxY - minY, 12)
 
     let edgeLens =
         Array.init 6 (fun i ->
             let x1, y1 = v.[i]
             let x2, y2 = v.[(i + 1) % 6]
-            sqrt (float ((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1))))
-    // Horizontal edges = 6, slanted 3-4-5 edges = 5
-    Assert.Equal(5.0, edgeLens.[0], 12)
-    Assert.Equal(6.0, edgeLens.[1], 12)
-    Assert.Equal(5.0, edgeLens.[2], 12)
-    Assert.Equal(5.0, edgeLens.[3], 12)
-    Assert.Equal(6.0, edgeLens.[4], 12)
-    Assert.Equal(5.0, edgeLens.[5], 12)
+            sqrt ((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)))
+    // Horizontal edges = 1.5, slanted 3-4-5 edges = 1.25
+    Assert.Equal(1.25, edgeLens.[0], 12)
+    Assert.Equal(1.5, edgeLens.[1], 12)
+    Assert.Equal(1.25, edgeLens.[2], 12)
+    Assert.Equal(1.25, edgeLens.[3], 12)
+    Assert.Equal(1.5, edgeLens.[4], 12)
+    Assert.Equal(1.25, edgeLens.[5], 12)
 
 [<Fact>]
-let ``toDodecaCenter maps Hywe Horizontal and Vertical neighbors exactly`` () =
-    // Horizontal: (0, +-2) -> (0, +-8), (+-2, +-1) -> (+-9, +-4)
-    Assert.Equal((0, 8), toDodecaCenter Hexel.Sqn.HRCWNN 0 2)
-    Assert.Equal((9, 4), toDodecaCenter Hexel.Sqn.HRCWNN 2 1)
-    Assert.Equal((-9, -4), toDodecaCenter Hexel.Sqn.HRCWNN -2 -1)
-    // Vertical transpose: (+-2, 0) -> (+-8, 0), (+-1, +-2) -> (+-4, +-9)
-    Assert.Equal((8, 0), toDodecaCenter Hexel.Sqn.VRCWEE 2 0)
-    Assert.Equal((4, 9), toDodecaCenter Hexel.Sqn.VRCWEE 1 2)
+let ``toDodecaCenter maps Hywe Horizontal and Vertical neighbors with 9-8 pitch`` () =
+    // Horizontal: (0, +-2) -> (0, +-2), (+-2, +-1) -> (+-2.25, +-1)
+    Assert.Equal((0.0, 2.0), toDodecaCenter Hexel.Sqn.HRCWNN 0 2)
+    Assert.Equal((2.25, 1.0), toDodecaCenter Hexel.Sqn.HRCWNN 2 1)
+    Assert.Equal((-2.25, -1.0), toDodecaCenter Hexel.Sqn.HRCWNN -2 -1)
+    // Vertical transpose: (+-2, 0) -> (+-2, 0), (+-1, +-2) -> (+-1, +-2.25)
+    Assert.Equal((2.0, 0.0), toDodecaCenter Hexel.Sqn.VRCWEE 2 0)
+    Assert.Equal((1.0, 2.25), toDodecaCenter Hexel.Sqn.VRCWEE 1 2)
 
 [<Fact>]
 let ``All 12 faces of a single Elongated Dodecahedron are strictly planar`` () =

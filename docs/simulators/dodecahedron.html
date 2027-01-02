@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hyorgmy — 12×8 Elongated Dodecahedron Massing (Dodecahedron.fs)</title>
+  <title>Hyorgmy — 3×2 Elongated Dodecahedron Massing (Dodecahedron.fs)</title>
   <style>
     :root {
       --bg: #0f1115; --card: #161920; --card-2: #1c2029; --border: #2a303c;
@@ -76,8 +76,8 @@
   <div class="wrap">
     <header>
       <div>
-        <h1>HYORGMY · 12×8 Elongated Dodecahedron Massing (<code>Dodecahedron.fs</code>)</h1>
-        <p class="sub">Single-shape, zero-filler, 100% space-filling 3D massing applied directly to <code>Hywe</code> room definitions (<code>3–4–5</code> Pythagorean integer edges)</p>
+        <h1>HYORGMY · 3×2 Elongated Dodecahedron Massing (<code>Dodecahedron.fs</code>)</h1>
+        <p class="sub">Single-shape, zero-filler, 100% space-filling 3D massing matching <code>Hywe.Core.Asxel.Dodeca3x2</code> (<code>area = 4.5</code>, <code>pitch = 9/8</code>, untouched integer centers)</p>
       </div>
       <div class="links">
         <a href="../index.html">← Docs</a>
@@ -105,7 +105,7 @@
         </div>
         <div class="canvas-box">
           <canvas id="scene"></canvas>
-          <div id="badge" class="badge">12×8 (3–4–5) · 0 gaps</div>
+          <div id="badge" class="badge">3×2 (area 4.5) · 0 gaps</div>
         </div>
       </div>
 
@@ -167,8 +167,8 @@
   const canvas = document.getElementById('scene');
   const ctx = canvas.getContext('2d');
 
-  // Exact 12×8 (w=3, h=4, 3–4–5 Pythagorean triple) matching Hyorgmy.Core.Dodecahedron.fs
-  const W = 3, H = 4, SCALE = 1.0 / 3.0;
+  // Exact dyadic 3×2 (w=0.75, h=1.0, pitch=9/8=1.125) matching Hyorgmy.Core.Dodecahedron.fs & Hywe.Core.Asxel.Dodeca3x2
+  const W = 0.75, H = 1.0, PITCH = 9.0 / 8.0;
   const BASE_H = [[-2*W,0],[-W,H],[W,H],[2*W,0],[W,-H],[-W,-H]];
   const EDGE_NBR_H = [[-2,1],[0,2],[2,1],[2,-1],[0,-2],[-2,-1]];
   const EVEN_TO_ODD_H = [[0,0],[0,-2],[-2,-1]];
@@ -351,8 +351,8 @@
     for (const r of p.rooms) {
       const hOri = r.isHoriz !== false;
       for (const [x,y] of r.cells) {
-        avgX += (hOri ? 9*(x/2) : 4*x) * SCALE;
-        avgY += (hOri ? 4*y : 9*(y/2)) * SCALE;
+        avgX += hOri ? x * PITCH : x;
+        avgY += hOri ? y : y * PITCH;
       }
     }
     avgX /= cellCount; avgY /= cellCount;
@@ -361,14 +361,14 @@
     for (const r of p.rooms) {
       const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
       const hOri = r.isHoriz !== false;
-      const basePts = (hOri ? BASE_H : BASE_V).map(([px,py]) => [px*SCALE, py*SCALE]);
+      const basePts = hOri ? BASE_H : BASE_V;
       const edgeNbr = hOri ? EDGE_NBR_H : EDGE_NBR_V;
       for (const [x, y] of r.cells) {
         const z = r.lvl;
         const odd = (z % 2) === 1;
         const sign = odd ? -1 : 1;
-        const ox = ((hOri ? 9*(x/2) : 4*x) + (odd ? (hOri ? W : H) : 0))*SCALE - avgX;
-        const oy = ((hOri ? 4*y : 9*(y/2)) + (odd ? (hOri ? H : W) : 0))*SCALE - avgY;
+        const ox = (hOri ? x * PITCH : x) + (odd ? (hOri ? W : H) : 0) - avgX;
+        const oy = (hOri ? y : y * PITCH) + (odd ? (hOri ? H : W) : 0) - avgY;
         const oz = z * step - avgZ;
         const pt = (v, dz) => [ox + v[0]*sign, oy + v[1]*sign, oz + dz];
 
@@ -428,7 +428,7 @@
       const c = ROOM_COLORS[r.ci % ROOM_COLORS.length];
       return `<span><span class="sw" style="background:rgb(${c[0]},${c[1]},${c[2]})"></span>${r.name} (${r.cells.length})</span>`;
     }).join('');
-    document.getElementById('badge').textContent = `12×8 (3–4–5) · ${cellCount} cells · ${red}% dissolved · 0 gaps`;
+    document.getElementById('badge').textContent = `3×2 (area 4.5) · ${cellCount} cells · ${red}% dissolved · 0 gaps`;
     return faces;
   }
 
@@ -512,7 +512,7 @@
     state.prog = 'custom';
     document.querySelectorAll('.prog-btn').forEach(b=>b.dataset.active='false');
     const total = parsed.rooms.reduce((s, r) => s + r.cells.length, 0);
-    msg.textContent = `Compiled ${parsed.rooms.length} rooms (${total} cells) into 12×8 Dodeca 3D.`;
+    msg.textContent = `Compiled ${parsed.rooms.length} rooms (${total} cells) into 3×2 Dodeca 3D.`;
     msg.style.color = 'var(--ok)';
     draw();
   }
