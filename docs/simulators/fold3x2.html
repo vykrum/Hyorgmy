@@ -126,7 +126,10 @@
     <div class="grid">
       <div class="card">
         <div class="toolbar">
-          <div style="font-size:0.78rem; color:var(--fg); font-weight:600;">Zero-Cut 6-Triangle Dodecahedron Top Cap</div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button class="mode-btn" data-mode="frame" data-active="true">Deployable 3-Spoke Frame (Option 3)</button>
+            <button class="mode-btn" data-mode="packet" data-active="false">Zero-Cut 6-Tri Packet</button>
+          </div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             <button class="view-btn" data-view="iso" data-active="true">3D</button>
             <button class="view-btn" data-view="plan" data-active="false">Plan</button>
@@ -163,11 +166,11 @@
             </div>
           </div>
 
-          <div class="formula">
-            Creases added: <code>A→v₀, A→v₂, A→v₄</code><br />
-            Kawasaki: <code>θ₀+θ₂+θ₄ ≡ θ₁+θ₃+θ₅</code><br />
-            0% = closed 3D dodeca cap (zero cuts)<br />
-            100% = flat 2D packet (thickness <code>0.000</code>)
+          <div class="formula" id="formula-box">
+            <strong>Option 3 · Hybrid Space Frame</strong><br />
+            Solid: 6 hex + 3 ridge spokes (<code>DOF=3N−6</code>)<br />
+            Green: 3 snap-in tie-bars (<code>A→v₀,v₂,v₄</code>)<br />
+            0% = locked roof · 100% = flat <code>z=0</code> plane
           </div>
 
           <div>
@@ -194,7 +197,7 @@
   ];
 
   const state = {
-    foldPct: 0, capHeight: 1.4, level: 0,
+    mode: 'frame', foldPct: 0, capHeight: 1.4, level: 0,
     view: 'iso', yaw: -0.62, pitch: 0.56, zoom: 1.0, drag: false, lx: 0, ly: 0,
   };
 
@@ -411,11 +414,152 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function buildFrame() {
+    const c = state.capHeight * 0.5;
+    const t = state.foldPct / 100.0;
+    const u = 1 - (1 - t) * (1 - t);
+    const sx = Math.sqrt(1 + (c * c * u) / 2.25);
+    const sy = Math.sqrt(1 + 0.75 * c * c * u);
+    const sz = 1 - t;
+    const lSlant = Math.sqrt(1.5625 + c * c);
+    const lFlat  = Math.sqrt(2.25   + c * c);
+    const lDiag0 = Math.sqrt(2.25   + 4 * c * c);
+    const lDiag2 = Math.sqrt(1.5625 + 4 * c * c);
+    const BASE_H = [[-1.5,0],[-0.75,1.0],[0.75,1.0],[1.5,0],[0.75,-1.0],[-0.75,-1.0]];
+    const BASE_V = [[0,-1.5],[1.0,-0.75],[1.0,0.75],[0,1.5],[-1.0,0.75],[-1.0,-0.75]];
+
+    const activeRooms = parsedLayout.rooms.filter(r => r.lvl === state.level);
+    const bars = [], nodes = [];
+    let cells = 0, maxBarErr = 0, maxLockGap = 0, maxZ = 0;
+
+    for (const r of activeRooms) {
+      const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      const base2D = r.isHoriz ? BASE_H : BASE_V;
+      for (const [x, y] of r.cells) {
+        cells++;
+        const cx = r.isHoriz ? x * PITCH : x;
+        const cy = r.isHoriz ? y : y * PITCH;
+        const topZ = [-c, 0, -c, 0, -c, 0];
+        const xfFixed = (px, py, pz) => {
+          const z = pz * sz;
+          if (Math.abs(z) > maxZ) maxZ = Math.abs(z);
+          return r.isHoriz ? [px * sx, py * sy, z] : [px * sy, py * sx, z];
+        };
+        const vs = Array.from({length: 6}, (_, i) => xfFixed(cx + base2D[i][0], cy + base2D[i][1], topZ[i]));
+        const apex = xfFixed(cx, cy, c);
+        nodes.push({ p: apex, kind: 'apex', col }, ...vs.map((p, i) => ({ p, kind: i % 2 === 1 ? 'ridge' : 'valley', col })));
+
+        for (let i = 0; i < 6; i++) {
+          const j = (i + 1) % 6;
+          const exp = (i === 1 || i === 4) ? lFlat : lSlant;
+          maxBarErr = Math.max(maxBarErr, Math.abs(len(sub(vs[j], vs[i])) - exp));
+          bars.push({ a: vs[i], b: vs[j], kind: 'hex', col });
+        }
+        for (const [i, exp] of [[1, lSlant], [3, lFlat], [5, lSlant]]) {
+          maxBarErr = Math.max(maxBarErr, Math.abs(len(sub(vs[i], apex)) - exp));
+          bars.push({ a: apex, b: vs[i], kind: 'ridge', col });
+        }
+        for (const [i, exp] of [[0, lDiag0], [2, lDiag2], [4, lDiag2]]) {
+          maxLockGap = Math.max(maxLockGap, Math.abs(len(sub(vs[i], apex)) - exp));
+          bars.push({ a: apex, b: vs[i], kind: 'lock', col });
+        }
+      }
+    }
+
+    document.getElementById('room-legend').innerHTML =
+      `<span><span class="sw" style="background:#34d399"></span>Locking tie-bars (${state.foldPct === 0 ? 'LOCKED' : 'removed'})</span>` +
+      activeRooms.slice(0, 6).map(r => {
+        const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+        return `<span><span class="sw" style="background:rgb(${col[0]},${col[1]},${col[2]})"></span>${r.name} (${r.cells.length})</span>`;
+      }).join('');
+
+    return { bars, nodes, cells, maxBarErr, maxLockGap, maxZ, sx, sy };
+  }
+
   function draw() {
     const r = canvas.parentElement.getBoundingClientRect();
     const w = r.width, h = r.height;
     ctx.clearRect(0, 0, w, h);
 
+    if (state.mode === 'frame') {
+      const data = buildFrame();
+      document.getElementById('st-cells').textContent = data.cells;
+      document.getElementById('st-panels').textContent = data.bars.filter(b => b.kind !== 'lock').length;
+      document.getElementById('st-edge').textContent = data.maxBarErr.toExponential(2);
+      document.getElementById('st-thick').textContent = data.maxZ.toFixed(3);
+      const locked = state.foldPct === 0;
+      document.getElementById('badge').textContent =
+        `${locked ? 'LOCKED Truss' : 'Foldable 3-Spoke'} · sX=${data.sx.toFixed(2)} sY=${data.sy.toFixed(2)} · bar err ${data.maxBarErr.toExponential(1)}`;
+      document.getElementById('formula-box').innerHTML =
+        `<strong>Option 3 · Hybrid Space Frame</strong><br />` +
+        `Hex + 3 ridge spokes: <code>DOF = 3N−6</code><br />` +
+        `Tie-bar gap: <code>${data.maxLockGap.toFixed(3)}</code> ${locked ? '(<span style="color:var(--ok)">LOCKED</span>)' : '(detached)'}<br />` +
+        `0% = rigid truss · 100% = flat <code>z=0</code>`;
+      if (data.nodes.length === 0) return;
+
+      let ax=0, ay=0, az=0;
+      for (const n of data.nodes) { ax+=n.p[0]; ay+=n.p[1]; az+=n.p[2]; }
+      ax/=data.nodes.length; ay/=data.nodes.length; az/=data.nodes.length;
+      const cy=Math.cos(state.yaw), sy=Math.sin(state.yaw);
+      const cp=Math.cos(state.pitch), sp=Math.sin(state.pitch);
+      const rot = p => {
+        const dx=p[0]-ax, dy=p[1]-ay, dz=p[2]-az;
+        const x1=dx*cy - dy*sy, y1=dx*sy + dy*cy;
+        return [x1, y1*cp - dz*sp, y1*sp + dz*cp];
+      };
+      const camD = 28;
+      const proj = p => {
+        const rp = rot(p);
+        if (state.view !== 'iso') {
+          const sc = 28 * state.zoom;
+          return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, camD - rp[1]];
+        }
+        const d = Math.max(2, camD - rp[1]);
+        const sc = (620 * state.zoom) / d;
+        return [w/2 + rp[0]*sc, h/2 - rp[2]*sc, d];
+      };
+
+      const isLight = document.documentElement.classList.contains('light');
+      const sortedBars = data.bars
+        .map(b => ({ b, pa: proj(b.a), pb: proj(b.b) }))
+        .sort((x, y) => ((y.pa[2]+y.pb[2]) - (x.pa[2]+x.pb[2])));
+
+      for (const it of sortedBars) {
+        const { b, pa, pb } = it;
+        ctx.beginPath();
+        ctx.moveTo(pa[0], pa[1]);
+        ctx.lineTo(pb[0], pb[1]);
+        if (b.kind === 'lock') {
+          ctx.setLineDash(locked ? [] : [4, 4]);
+          ctx.strokeStyle = locked ? '#34d399' : 'rgba(245,158,11,0.45)';
+          ctx.lineWidth = locked ? 2.4 : 1.1;
+        } else if (b.kind === 'ridge') {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = `rgb(${b.col[0]},${b.col[1]},${b.col[2]})`;
+          ctx.lineWidth = 2.6;
+        } else {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.72)' : 'rgba(226,232,240,0.72)';
+          ctx.lineWidth = 1.6;
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      for (const n of data.nodes) {
+        const q = proj(n.p);
+        ctx.beginPath();
+        ctx.arc(q[0], q[1], n.kind === 'apex' ? 3.4 : 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = n.kind === 'apex' ? '#f8fafc' : (n.kind === 'ridge' ? '#38bdf8' : '#f59e0b');
+        ctx.fill();
+      }
+      return;
+    }
+
+    document.getElementById('formula-box').innerHTML =
+      `Creases added: <code>A→v₀, A→v₂, A→v₄</code><br />` +
+      `Kawasaki: <code>θ₀+θ₂+θ₄ ≡ θ₁+θ₃+θ₅</code><br />` +
+      `0% = closed 3D dodeca cap (zero cuts)<br />` +
+      `100% = flat 2D packet (thickness <code>0.000</code>)`;
     const data = buildPanels();
     document.getElementById('st-cells').textContent = data.cells;
     document.getElementById('st-panels').textContent = data.panels.length;
@@ -537,6 +681,11 @@
     state.level = parseInt(e.target.value, 10);
     draw();
   });
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+    state.mode = b.dataset.mode;
+    document.querySelectorAll('.mode-btn').forEach(x => x.dataset.active = String(x.dataset.mode === state.mode));
+    draw();
+  }));
   document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', () => {
     state.view = b.dataset.view;
     document.querySelectorAll('.view-btn').forEach(x => x.dataset.active = String(x.dataset.view === state.view));

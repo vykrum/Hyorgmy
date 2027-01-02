@@ -203,3 +203,108 @@ module Origami3x2 =
     let dodecaTopFlatFoldHyweLevel (hyweStr: string) (levelIndex: int) (capHeight: float) (foldFrac: float) : FoldedLevel =
         let rooms, _, _, _ = Zaxel.generateMultiLevelLayout hyweStr "0,0" [||] None None None
         dodecaTopFlatFold capHeight foldFrac levelIndex rooms
+
+    /// <summary>A single pin-jointed bar in the deployable 3×2 dodecahedron top frame.</summary>
+    type FrameBar = {
+        A: float * float * float
+        B: float * float * float
+        Kind: string // "hex" | "ridge" | "lock"
+        ColorIndex: int
+    }
+
+    /// <summary>Result of folding a connected 3-spoke pin-jointed 3×2 dodecahedron floor-plate frame.</summary>
+    type FoldedFrame = {
+        LevelIndex: int
+        CellCount: int
+        Bars: FrameBar[]
+        ScaleX: float
+        ScaleY: float
+        MaxZ: float
+        MaxBarError: float
+        MaxLockGap: float
+    }
+
+    /// <summary>
+    /// Exact zero-stretch flat collapse of a CONNECTED 3-spoke 3×2 dodecahedron top frame
+    /// (outer hex edges + ridge spokes A -> v1, v3, v5; no panels).
+    /// At foldFrac = 0.0 (deployed), the 3 locking diagonal tie-bars (A -> v0, v2, v4) snap in
+    /// with 0.0 gap, turning the flexible frame (DOF ≈ 3N - 6) into a rigid space truss (DOF ≈ -6).
+    /// At foldFrac = 1.0, the entire connected floor plate lies flat in z = 0.0 with zero bar stretch.
+    /// </summary>
+    let dodecaFrameFold (capHeight: float) (foldFrac: float) (levelIndex: int) (cxls: Coxel.Cxl[]) : FoldedFrame =
+        let c = capHeight * 0.5
+        let t = max 0.0 (min 1.0 foldFrac)
+        let u = 1.0 - (1.0 - t) * (1.0 - t)
+        let sx = sqrt (1.0 + c * c * u / 2.25)
+        let sy = sqrt (1.0 + 0.75 * c * c * u)
+        let sz = 1.0 - t
+
+        let lSlant = sqrt (1.5625 + c * c)
+        let lFlat  = sqrt (2.25   + c * c)
+        let lDiag0 = sqrt (2.25   + 4.0 * c * c)
+        let lDiag2 = sqrt (1.5625 + 4.0 * c * c)
+
+        let bars = ResizeArray<FrameBar>()
+        let mutable cellCount = 0
+        let mutable maxBarErr = 0.0
+        let mutable maxLockGap = 0.0
+        let mutable maxZ = 0.0
+
+        cxls
+        |> Array.iteri (fun ci cxl ->
+            let _, _, lvl = Hexel.hxlCrd cxl.Base
+            if lvl = levelIndex then
+                let isHoriz = match cxl.Seqn with | Hexel.Horizontal -> true | Hexel.Vertical -> false
+                let base2D = if isHoriz then Dodecahedron.baseHexHorizontal else Dodecahedron.baseHexVertical
+                let cells =
+                    Array.append [| cxl.Base |] cxl.Hxls
+                    |> Array.distinctBy Hexel.packHxl
+                for h in cells do
+                    let x, y, _ = Hexel.hxlCrd h
+                    cellCount <- cellCount + 1
+                    let cx, cy = Dodecahedron.toDodecaCenter cxl.Seqn x y
+                    let topZ = [| -c; 0.0; -c; 0.0; -c; 0.0 |]
+                    // Exact anisotropic scaling preserves every hex & ridge bar length to machine precision
+                    let xf (px, py, pz) =
+                        let z' = pz * sz
+                        if abs z' > maxZ then maxZ <- abs z'
+                        if isHoriz then (px * sx, py * sy, z')
+                        else (px * sy, py * sx, z')
+
+                    let vs = Array.init 6 (fun i -> xf (cx + fst base2D.[i], cy + snd base2D.[i], topZ.[i]))
+                    let apex = xf (cx, cy, c)
+
+                    for i = 0 to 5 do
+                        let j = (i + 1) % 6
+                        let expLen = if i = 1 || i = 4 then lFlat else lSlant
+                        maxBarErr <- max maxBarErr (abs (length (sub vs.[j] vs.[i]) - expLen))
+                        bars.Add({ A = vs.[i]; B = vs.[j]; Kind = "hex"; ColorIndex = ci })
+
+                    // 3 primary ridge spokes (foldable frame)
+                    for (i, expLen) in [| (1, lSlant); (3, lFlat); (5, lSlant) |] do
+                        maxBarErr <- max maxBarErr (abs (length (sub vs.[i] apex) - expLen))
+                        bars.Add({ A = apex; B = vs.[i]; Kind = "ridge"; ColorIndex = ci })
+
+                    // 3 snap-in locking diagonal tie-bars (fit exactly only at t = 0)
+                    for (i, expLen) in [| (0, lDiag0); (2, lDiag2); (4, lDiag2) |] do
+                        maxLockGap <- max maxLockGap (abs (length (sub vs.[i] apex) - expLen))
+                        bars.Add({ A = apex; B = vs.[i]; Kind = "lock"; ColorIndex = ci }))
+
+        {
+            LevelIndex = levelIndex
+            CellCount = cellCount
+            Bars = bars.ToArray()
+            ScaleX = sx
+            ScaleY = sy
+            MaxZ = maxZ
+            MaxBarError = maxBarErr
+            MaxLockGap = maxLockGap
+        }
+
+    /// <summary>
+    /// Compiles a Hywe <c>.hyw</c> program string and folds the connected 3-spoke 3×2
+    /// dodecahedron top frame on a single level.
+    /// </summary>
+    let dodecaFrameFoldHyweLevel (hyweStr: string) (levelIndex: int) (capHeight: float) (foldFrac: float) : FoldedFrame =
+        let rooms, _, _, _ = Zaxel.generateMultiLevelLayout hyweStr "0,0" [||] None None None
+        dodecaFrameFold capHeight foldFrac levelIndex rooms
