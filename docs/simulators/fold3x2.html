@@ -131,7 +131,8 @@
             <span>Mode:</span>
             <button class="mode-btn" data-mode="level" data-active="true">Hywe Level (Pleat Fold)</button>
             <button class="mode-btn" data-mode="dodeca" data-active="false">Dodeca Top Profile</button>
-            <button class="mode-btn" data-mode="miura" data-active="false">Miura-Ori 3×2 Sheet (X·Y·Z)</button>
+            <button class="mode-btn" data-mode="miura" data-active="false">Miura-Ori 3×2 Sheet</button>
+            <button class="mode-btn" data-mode="canopy" data-active="false">Dodeca + Miura Canopy</button>
           </div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             <button class="view-btn" data-view="iso" data-active="true">3D</button>
@@ -392,7 +393,7 @@
     return { panels, cells, maxEdgeErr: 0, maxPlanErr, capHalf: c };
   }
 
-  function buildMiuraPanels() {
+  function buildMiuraPanels(offsetZ, targetCenterX, targetCenterY, rowsOpt, colsOpt) {
     const psi = state.psiDeg * Math.PI / 180.0;
     const sa = Math.sin(ALPHA), ca = Math.cos(ALPHA);
     const st = Math.sin(psi), ct = Math.cos(psi);
@@ -401,32 +402,129 @@
     const sgL = SLANT_LEN * denom;
     const sgW = FLAT_LEN * ct / denom;
     const sgS = FLAT_LEN * st * ca / denom;
-    const rows = 6, cols = 8;
+    const rows = rowsOpt || 6, cols = colsOpt || 8;
     const grid = [];
+    let gx = 0, gy = 0, gn = 0;
     for (let r = 0; r <= rows; r++) {
       const row = [];
       for (let c = 0; c <= cols; c++) {
-        row.push([c * sgL + (r % 2 === 1 ? sgS : 0), r * sgW, c % 2 === 1 ? sgH : 0]);
+        const px = c * sgL + (r % 2 === 1 ? sgS : 0);
+        const py = r * sgW;
+        const pz = c % 2 === 1 ? sgH : 0;
+        row.push([px, py, pz]);
+        gx += px; gy += py; gn++;
       }
       grid.push(row);
     }
+    const shiftX = (targetCenterX !== undefined) ? (targetCenterX - gx / gn) : 0;
+    const shiftY = (targetCenterY !== undefined) ? (targetCenterY - gy / gn) : 0;
+    const shiftZ = offsetZ || 0;
+
     const panels = [];
     let maxEdgeErr = 0, maxPlanErr = 0;
     const exp = [SLANT_LEN, FLAT_LEN, SLANT_LEN, FLAT_LEN];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        const q = [grid[r][c], grid[r][c+1], grid[r+1][c+1], grid[r+1][c]];
+        const q = [grid[r][c], grid[r][c+1], grid[r+1][c+1], grid[r+1][c]]
+          .map(p => [p[0] + shiftX, p[1] + shiftY, p[2] + shiftZ]);
         for (let i = 0; i < 4; i++) maxEdgeErr = Math.max(maxEdgeErr, Math.abs(len(sub(q[(i+1)%4], q[i])) - exp[i]));
         const n = normal(q);
         for (const p of q) maxPlanErr = Math.max(maxPlanErr, Math.abs(dot(sub(p, q[0]), n)));
-        const col = (r + c) % 2 === 0 ? [56, 189, 248] : [52, 211, 153];
-        panels.push({ pts: q, n, col, top: c % 2 === 0 });
+        const col = (r + c) % 2 === 0 ? [56, 189, 248] : [224, 242, 254];
+        panels.push({ pts: q, n, col, top: c % 2 === 0, alpha: 0.78 });
       }
     }
-    document.getElementById('room-legend').innerHTML =
-      `<span><span class="sw" style="background:rgb(56,189,248)"></span>Even facets (${rows*cols/2})</span>` +
-      `<span><span class="sw" style="background:rgb(52,211,153)"></span>Odd facets (${rows*cols/2})</span>`;
+    if (offsetZ === undefined) {
+      document.getElementById('room-legend').innerHTML =
+        `<span><span class="sw" style="background:rgb(56,189,248)"></span>Even facets (${rows*cols/2})</span>` +
+        `<span><span class="sw" style="background:rgb(224,242,254)"></span>Odd facets (${rows*cols/2})</span>`;
+    }
     return { panels, cells: rows * cols, maxEdgeErr, maxPlanErr };
+  }
+
+  function buildCanopyComboPanels() {
+    // Static 3×2 elongated dodecahedron massing (all levels) with per-room shell dissolution
+    const b = 0.7, c = 0.45, step = 2 * b;
+    const BASE_H = [[-1.5,0],[-0.75,1.0],[0.75,1.0],[1.5,0],[0.75,-1.0],[-0.75,-1.0]];
+    const BASE_V = [[0,-1.5],[1.0,-0.75],[1.0,0.75],[0,1.5],[-1.0,0.75],[-1.0,-0.75]];
+    const EDGE_H = [[-2,1],[0,2],[2,1],[2,-1],[0,-2],[-2,-1]];
+    const EDGE_V = [[1,-2],[2,0],[1,2],[-1,2],[-2,0],[-1,-2]];
+    const E2O_H = [[0,0],[0,-2],[-2,-1]], O2E_H = [[0,0],[0,2],[2,1]];
+    const E2O_V = [[0,0],[-2,0],[-1,-2]], O2E_V = [[0,0],[2,0],[1,2]];
+    const k3 = (x,y,z) => `${x},${y},${z}`;
+    const owner = new Map();
+    const rooms = parsedLayout.rooms;
+    let cellCount = 0;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+    for (const r of rooms) for (const [x,y] of r.cells) { owner.set(k3(x,y,r.lvl), r.id); cellCount++; }
+    const shouldEmit = (rid, nx, ny, nz) => owner.get(k3(nx,ny,nz)) !== rid;
+
+    const panels = [];
+    for (const r of rooms) {
+      const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+      const base2D = r.isHoriz ? BASE_H : BASE_V;
+      const edgeNbr = r.isHoriz ? EDGE_H : EDGE_V;
+      for (const [x,y] of r.cells) {
+        const z = r.lvl, odd = (z % 2) === 1, sign = odd ? -1 : 1;
+        const ox = (r.isHoriz ? x * PITCH : x) + (odd ? (r.isHoriz ? W : H) : 0);
+        const oy = (r.isHoriz ? y : y * PITCH) + (odd ? (r.isHoriz ? H : W) : 0);
+        const oz = z * step;
+        minX = Math.min(minX, ox - 1.5); maxX = Math.max(maxX, ox + 1.5);
+        minY = Math.min(minY, oy - 1.5); maxY = Math.max(maxY, oy + 1.5);
+        maxZ = Math.max(maxZ, oz + b + c);
+        const pt = (v, dz) => [ox + v[0]*sign, oy + v[1]*sign, oz + dz];
+        const topZ = [b-c, b, b-c, b, b-c, b];
+        const botZ = [-b+c, -b, -b+c, -b, -b+c, -b];
+        const topA = [ox, oy, oz + b + c], botA = [ox, oy, oz - b - c];
+
+        for (let i = 0; i < 6; i++) {
+          const [dx0, dy0] = edgeNbr[i];
+          if (shouldEmit(r.id, x + (odd ? -dx0 : dx0), y + (odd ? -dy0 : dy0), z)) {
+            const j = (i+1)%6;
+            const q = [pt(base2D[i],botZ[i]), pt(base2D[j],botZ[j]), pt(base2D[j],topZ[j]), pt(base2D[i],topZ[i])];
+            panels.push({ pts: q, n: normal(q), col, top: false, alpha: 0.94 });
+          }
+        }
+        const nbrD = r.isHoriz ? (odd ? O2E_H : E2O_H) : (odd ? O2E_V : E2O_V);
+        const up = [
+          [topA, pt(base2D[1],topZ[1]), pt(base2D[2],topZ[2]), pt(base2D[3],topZ[3])],
+          [topA, pt(base2D[3],topZ[3]), pt(base2D[4],topZ[4]), pt(base2D[5],topZ[5])],
+          [topA, pt(base2D[5],topZ[5]), pt(base2D[0],topZ[0]), pt(base2D[1],topZ[1])],
+        ];
+        const dn = [
+          [botA, pt(base2D[3],botZ[3]), pt(base2D[2],botZ[2]), pt(base2D[1],botZ[1])],
+          [botA, pt(base2D[5],botZ[5]), pt(base2D[4],botZ[4]), pt(base2D[3],botZ[3])],
+          [botA, pt(base2D[1],botZ[1]), pt(base2D[0],botZ[0]), pt(base2D[5],botZ[5])],
+        ];
+        for (let k = 0; k < 3; k++) {
+          const [dx, dy] = nbrD[k];
+          if (shouldEmit(r.id, x+dx, y+dy, z+1)) panels.push({ pts: up[k], n: normal(up[k]), col, top: true, alpha: 0.94 });
+          if (shouldEmit(r.id, x+dx, y+dy, z-1)) panels.push({ pts: dn[k], n: normal(dn[k]), col, top: false, alpha: 0.94 });
+        }
+      }
+    }
+
+    if (cellCount === 0) return { panels: [], cells: 0, maxEdgeErr: 0, maxPlanErr: 0 };
+    const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
+    const spanX = Math.max(4, maxX - minX + 1.5), spanY = Math.max(4, maxY - minY + 1.5);
+    const rows = Math.max(4, Math.min(12, Math.ceil(spanY / FLAT_LEN)));
+    const cols = Math.max(4, Math.min(14, Math.ceil(spanX / SLANT_LEN)));
+    const canopy = buildMiuraPanels(maxZ + 0.9, cx, cy, rows, cols);
+
+    document.getElementById('room-legend').innerHTML =
+      `<span><span class="sw" style="background:rgb(224,242,254)"></span>1-DOF Miura Canopy (${canopy.panels.length} facets)</span>` +
+      rooms.slice(0, 6).map(r => {
+        const c = ROOM_COLORS[r.ci % ROOM_COLORS.length];
+        return `<span><span class="sw" style="background:rgb(${c[0]},${c[1]},${c[2]})"></span>${r.name}</span>`;
+      }).join('');
+
+    return {
+      panels: panels.concat(canopy.panels),
+      cells: cellCount,
+      maxEdgeErr: canopy.maxEdgeErr,
+      maxPlanErr: canopy.maxPlanErr,
+    };
   }
 
   function resize() {
@@ -444,7 +542,9 @@
 
     const data = state.mode === 'level'
       ? buildLevelPanels()
-      : (state.mode === 'dodeca' ? buildDodecaTopPanels() : buildMiuraPanels());
+      : (state.mode === 'dodeca'
+          ? buildDodecaTopPanels()
+          : (state.mode === 'canopy' ? buildCanopyComboPanels() : buildMiuraPanels()));
     document.getElementById('st-cells').textContent = data.cells;
     document.getElementById('st-panels').textContent = data.panels.length;
     document.getElementById('st-edge').textContent = state.mode === 'dodeca' ? 'cap (n/a)' : data.maxEdgeErr.toExponential(2);
@@ -457,6 +557,10 @@
       fBox.innerHTML = `Interlocking 3-face dodeca cap<br />z_apex = +c, z_ridge = 0, z_valley = -c<br />c = ${(data.capHalf || 0).toFixed(2)} (v₁ + v₃ = v₂ exact planar)`;
       document.getElementById('badge').textContent =
         `ψ = ${state.psiDeg}° · c = ${(data.capHalf || 0).toFixed(2)} · plan err ${data.maxPlanErr.toExponential(1)}`;
+    } else if (state.mode === 'canopy') {
+      fBox.innerHTML = `Static 3×2 Dodeca massing +<br />1-DOF Miura-ori canopy (α = 53.13°)<br />Canopy edge err: ${data.maxEdgeErr.toExponential(1)}`;
+      document.getElementById('badge').textContent =
+        `Option 1 · ψ = ${state.psiDeg}° · canopy err ${data.maxEdgeErr.toExponential(1)}`;
     } else {
       fBox.innerHTML = `α = atan(4/3) = 53.130°<br />δ = 2·atan((4/3)·sin ψ)<br />At ψ = 90°: δ = 106.260° (7–24–25)`;
       document.getElementById('badge').textContent =
@@ -506,7 +610,8 @@
       ctx.beginPath();
       it.pts.forEach((q,i) => i===0 ? ctx.moveTo(q[0],q[1]) : ctx.lineTo(q[0],q[1]));
       ctx.closePath();
-      ctx.fillStyle = `rgba(${Math.min(255,Math.round(c[0]*lit))},${Math.min(255,Math.round(c[1]*lit))},${Math.min(255,Math.round(c[2]*lit))},0.92)`;
+      const a = it.f.alpha !== undefined ? it.f.alpha : 0.92;
+      ctx.fillStyle = `rgba(${Math.min(255,Math.round(c[0]*lit))},${Math.min(255,Math.round(c[1]*lit))},${Math.min(255,Math.round(c[2]*lit))},${a})`;
       ctx.fill();
       ctx.strokeStyle = edgeCol;
       ctx.lineWidth = 0.9;
