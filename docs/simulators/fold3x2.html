@@ -127,7 +127,7 @@
       <div class="card">
         <div class="toolbar">
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-            <button class="mode-btn" data-mode="hex" data-active="true">Hex Grid Only (Z→Y→X)</button>
+            <button class="mode-btn" data-mode="hex" data-active="true">Hex Grid Bundle (Y→X)</button>
             <button class="mode-btn" data-mode="frame" data-active="false">3-Spoke Frame (Option 3)</button>
             <button class="mode-btn" data-mode="packet" data-active="false">6-Tri Packet</button>
           </div>
@@ -155,22 +155,14 @@
             </div>
             <div id="ctrl-zyx" style="display:flex; flex-direction:column; gap:8px;">
               <label class="slider">
-                <div class="row"><span>1. Flatten Z (<code>z → 0</code>)</span><span id="v-tz" class="mono">0%</span></div>
-                <input id="sl-tz" type="range" min="0" max="100" step="1" value="0" />
-              </label>
-              <label class="slider">
-                <div class="row"><span>2. Pinch Y (<code>y → 0</code>)</span><span id="v-ty" class="mono">0%</span></div>
+                <div class="row"><span>1. Pinch Y (<code>y → 0</code>)</span><span id="v-ty" class="mono">0%</span></div>
                 <input id="sl-ty" type="range" min="0" max="100" step="1" value="0" />
               </label>
               <label class="slider">
-                <div class="row"><span>3. Z-Fold X (<code>bundle</code>)</span><span id="v-tx" class="mono">0%</span></div>
+                <div class="row"><span>2. Z-Fold X (<code>bundle</code>)</span><span id="v-tx" class="mono">0%</span></div>
                 <input id="sl-tx" type="range" min="0" max="100" step="1" value="0" />
               </label>
             </div>
-            <label class="slider" style="margin-top:10px;">
-              <div class="row"><span>Cap Height</span><span id="v-cap" class="mono">1.4</span></div>
-              <input id="sl-cap" type="range" min="0.4" max="2.4" step="0.1" value="1.4" />
-            </label>
           </div>
 
           <div>
@@ -532,19 +524,18 @@
   }
 
   function buildHexOnly() {
-    const c = state.capHeight * 0.5;
-    const tZ = state.tZ / 100.0, tY = state.tY / 100.0, tX = state.tX / 100.0;
-    const lSlant = Math.sqrt(1.5625 + c * c);
-    const lFlat  = Math.sqrt(2.25   + c * c);
+    const tY = state.tY / 100.0, tX = state.tX / 100.0;
+    const lSlant = 1.25;
+    const lFlat  = 1.5;
 
-    // Stage 1: flatten Z (exact bar-length preservation)
-    const dz = c * (1 - tZ);
-    const dxF = Math.sqrt(Math.max(0, lFlat * lFlat - dz * dz));
-    const dyBase = Math.sqrt(Math.max(0, lSlant * lSlant - dz * dz - (dxF * 0.5) * (dxF * 0.5)));
-    // Stage 2: pinch Y -> 0 (exact bar-length preservation)
+    // Flat z = 0 hex grid: exact bar-length preservation during Y pinch and X Z-fold
+    const dz = 0.0;
+    const dxF = lFlat;
+    const dyBase = 1.0;
+    // Stage 1: pinch Y -> 0 (exact bar-length preservation)
     const dyS = dyBase * (1 - tY);
-    const dxS = Math.sqrt(Math.max(0, lSlant * lSlant - dz * dz - dyS * dyS));
-    // Stage 3: accordion Z-fold along the long axis (exact bar-length preservation)
+    const dxS = Math.sqrt(Math.max(0, lSlant * lSlant - dyS * dyS));
+    // Stage 2: accordion Z-fold along the long axis (exact bar-length preservation)
     const foldAng = tX * (Math.PI * 0.5);
     const ca = Math.cos(foldAng), sa = Math.sin(foldAng);
     const pitch = 0.5 * (dxF + dxS);
@@ -715,12 +706,11 @@
       document.getElementById('st-thick').textContent = isHex ? `${data.spanX.toFixed(1)}×${data.spanY.toFixed(1)}` : data.maxZ.toFixed(3);
       if (isHex) {
         document.getElementById('badge').textContent =
-          `Hex Only · Z=${state.tZ}% Y=${state.tY}% X=${state.tX}% · span ${data.spanX.toFixed(1)}×${data.spanY.toFixed(1)} · err ${data.maxBarErr.toExponential(1)}`;
+          `Bundle · Y=${state.tY}% X=${state.tX}% · span ${data.spanX.toFixed(1)}×${data.spanY.toFixed(1)} · err ${data.maxBarErr.toExponential(1)}`;
         document.getElementById('formula-box').innerHTML =
-          `<strong>Hex Grid Only (no tripods)</strong><br />` +
-          `1. Flatten Z → flat <code>z=0</code> hex grid<br />` +
-          `2. Pinch Y → 1D ribbon along X<br />` +
-          `3. Z-Fold X → compact bundle`;
+          `<strong>Hex Grid Bundling (flat z=0)</strong><br />` +
+          `1. Pinch Y → 1D strip along X<br />` +
+          `2. Z-Fold X → compact bundle`;
       } else {
         const locked = state.foldPct === 0;
         document.getElementById('badge').textContent =
@@ -784,7 +774,7 @@
       ctx.setLineDash([]);
       // Draw O= boundary and I= open-court cutouts in flat undeformed state
       const lb = (parsedLayout.levelBounds || {})[state.level];
-      const showBounds = lb && (isHex ? (state.tZ === 0 && state.tY === 0 && state.tX === 0) : (state.foldPct === 0));
+      const showBounds = lb && (isHex ? (state.tY === 0 && state.tX === 0) : (state.foldPct === 0));
       if (showBounds) {
         const drawPoly = (poly, stroke, lw, dash) => {
           ctx.beginPath();
@@ -1081,11 +1071,6 @@
     document.getElementById('v-fold').textContent = `${state.foldPct}%`;
     draw();
   });
-  document.getElementById('sl-tz').addEventListener('input', e => {
-    state.tZ = parseInt(e.target.value, 10);
-    document.getElementById('v-tz').textContent = `${state.tZ}%`;
-    draw();
-  });
   document.getElementById('sl-ty').addEventListener('input', e => {
     state.tY = parseInt(e.target.value, 10);
     document.getElementById('v-ty').textContent = `${state.tY}%`;
@@ -1094,11 +1079,6 @@
   document.getElementById('sl-tx').addEventListener('input', e => {
     state.tX = parseInt(e.target.value, 10);
     document.getElementById('v-tx').textContent = `${state.tX}%`;
-    draw();
-  });
-  document.getElementById('sl-cap').addEventListener('input', e => {
-    state.capHeight = parseFloat(e.target.value);
-    document.getElementById('v-cap').textContent = state.capHeight.toFixed(1);
     draw();
   });
   canvas.addEventListener('pointerdown', e => { state.drag=true; state.lx=e.clientX; state.ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
