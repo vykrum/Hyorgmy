@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hyorgmy — 3×2 Dodeca Top (1-Cut Rigid Fold)</title>
+  <title>Hyorgmy — 3×2 Dodeca Top (Zero-Cut Flat-Fold Packet)</title>
   <style>
     :root {
       --bg: #0f1115; --card: #161920; --card-2: #1c2029; --border: #2a303c;
@@ -88,8 +88,8 @@
   <div class="wrap">
     <header>
       <div>
-        <h1>HYORGMY · 3×2 Dodeca Top — 1-Cut Rigid Fold (<code>Origami3x2.fs</code>)</h1>
-        <p class="sub">Cut ridge edge <code>A → v₃</code> so the two wing parallelograms hinge rigidly around <code>A → v₁</code> and <code>A → v₅</code> relative to the true rhombus</p>
+        <h1>HYORGMY · 3×2 Dodeca Top — Zero-Cut Flat-Fold Packet (<code>Origami3x2.fs</code>)</h1>
+        <p class="sub">3 added radial creases (<code>A → v₀, v₂, v₄</code>) turn the locked degree-3 apex into a Kawasaki-exact degree-6 vertex that collapses rigidly flat</p>
       </div>
       <div class="links">
         <a href="../index.html">← Docs</a>
@@ -126,7 +126,7 @@
     <div class="grid">
       <div class="card">
         <div class="toolbar">
-          <div style="font-size:0.78rem; color:var(--fg); font-weight:600;">1-Cut Rigid Dodecahedron Top Cap</div>
+          <div style="font-size:0.78rem; color:var(--fg); font-weight:600;">Zero-Cut 6-Triangle Dodecahedron Top Cap</div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             <button class="view-btn" data-view="iso" data-active="true">3D</button>
             <button class="view-btn" data-view="plan" data-active="false">Plan</button>
@@ -135,17 +135,17 @@
         </div>
         <div class="canvas-box">
           <canvas id="scene"></canvas>
-          <div id="badge" class="badge">1-Cut Rigid · 33% closed · edge err 0.0e+0</div>
+          <div id="badge" class="badge">Zero-Cut · 0% collapsed · edge err 0.0e+0</div>
         </div>
       </div>
 
       <div class="card">
         <div class="side">
           <div>
-            <h2 class="section-title">Fold Control</h2>
+            <h2 class="section-title">Collapse Control</h2>
             <label class="slider">
-              <div class="row"><span>Close Cap <code>t</code> (flat → closed)</span><span id="v-psi" class="mono">33%</span></div>
-              <input id="sl-psi" type="range" min="0" max="100" step="1" value="33" />
+              <div class="row"><span>Collapse <code>t</code> (3D cap → flat packet)</span><span id="v-fold" class="mono">0%</span></div>
+              <input id="sl-fold" type="range" min="0" max="100" step="1" value="0" />
             </label>
             <label class="slider" style="margin-top:10px;">
               <div class="row"><span>Cap Height</span><span id="v-cap" class="mono">1.4</span></div>
@@ -157,17 +157,17 @@
             <h2 class="section-title">Rigidity Verification</h2>
             <div class="stats">
               <div class="stat"><div class="k">Hexel Cells</div><div id="st-cells" class="v mono">0</div></div>
-              <div class="stat"><div class="k">Cap Panels (3/cell)</div><div id="st-panels" class="v mono">0</div></div>
+              <div class="stat"><div class="k">Rigid Tris (6/cell)</div><div id="st-panels" class="v mono">0</div></div>
               <div class="stat"><div class="k">Max Edge Error</div><div id="st-edge" class="v mono" style="color:var(--ok);">0.00e+00</div></div>
-              <div class="stat"><div class="k">Max Planarity Err</div><div id="st-plan" class="v mono" style="color:var(--ok);">0.00e+00</div></div>
+              <div class="stat"><div class="k">Packet Thickness</div><div id="st-thick" class="v mono" style="color:var(--ok);">0.000</div></div>
             </div>
           </div>
 
           <div class="formula">
-            Base: Face 2 (true rhombus, fixed)<br />
-            Cut: ridge edge <code>A → v₃</code><br />
-            Hinges: <code>A → v₁</code> &amp; <code>A → v₅</code> (Rodrigues)<br />
-            0% = flat 3-face net · 100% = closed cap
+            Creases added: <code>A→v₀, A→v₂, A→v₄</code><br />
+            Kawasaki: <code>θ₀+θ₂+θ₄ ≡ θ₁+θ₃+θ₅</code><br />
+            0% = closed 3D dodeca cap (zero cuts)<br />
+            100% = flat 2D packet (thickness <code>0.000</code>)
           </div>
 
           <div>
@@ -187,8 +187,6 @@
   const PITCH = 9.0 / 8.0;
   const OFF_H = [[0,2],[2,1],[2,-1],[0,-2],[-2,-1],[-2,1]];
   const OFF_V = [[2,0],[1,-2],[-1,-2],[-2,0],[-1,2],[1,2]];
-  const BASE_H = [[-1.5,0],[-0.75,1.0],[0.75,1.0],[1.5,0],[0.75,-1.0],[-0.75,-1.0]];
-  const BASE_V = [[0,-1.5],[1.0,-0.75],[1.0,0.75],[0,1.5],[-1.0,0.75],[-1.0,-0.75]];
 
   const ROOM_COLORS = [
     [56,189,248], [52,211,153], [245,158,11], [167,139,250],
@@ -196,7 +194,7 @@
   ];
 
   const state = {
-    foldPct: 33, capHeight: 1.4, level: 0,
+    foldPct: 0, capHeight: 1.4, level: 0,
     view: 'iso', yaw: -0.62, pitch: 0.56, zoom: 1.0, drag: false, lx: 0, ly: 0,
   };
 
@@ -283,69 +281,117 @@
     return { levels: Array.from(levelSet).sort((a,b)=>a-b), rooms };
   }
 
+  const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+  const scl = (s,a) => [s*a[0], s*a[1], s*a[2]];
   const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
   const dot = (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
   const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
   const len = v => Math.hypot(v[0], v[1], v[2]);
   const unit = v => { const l = len(v) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
-  const normal = q => unit(cross(sub(q[1],q[0]), sub(q[2],q[0])));
-  const orientUp = q => { const n = normal(q); return n[2] < 0 ? [-n[0], -n[1], -n[2]] : n; };
-  const angToFlat = (nFrom, nTo, axis) => {
-    const ang = Math.acos(Math.max(-1, Math.min(1, dot(nFrom, nTo))));
-    return dot(cross(nFrom, nTo), axis) >= 0 ? ang : -ang;
-  };
-  const rotAxis = (origin, axis, angle, p) => {
-    const v = sub(p, origin);
-    const ca = Math.cos(angle), sa = Math.sin(angle);
-    const kd = dot(axis, v);
-    const cr = cross(axis, v);
-    return [
-      origin[0] + v[0]*ca + cr[0]*sa + axis[0]*kd*(1 - ca),
-      origin[1] + v[1]*ca + cr[1]*sa + axis[1]*kd*(1 - ca),
-      origin[2] + v[2]*ca + cr[2]*sa + axis[2]*kd*(1 - ca),
+  const ang = (u,v) => Math.acos(Math.max(-1, Math.min(1, dot(unit(u), unit(v)))));
+  const triNormal = q => unit(cross(sub(q[1],q[0]), sub(q[2],q[0])));
+
+  function solveSingleCap(capHeight, tTarget, isHoriz) {
+    const c = capHeight * 0.5;
+    const baseH = [
+      [-1.50,  0.00, -c], [-0.75,  1.00, 0.0], [ 0.75,  1.00, -c],
+      [ 1.50,  0.00, 0.0], [ 0.75, -1.00, -c], [-0.75, -1.00, 0.0],
     ];
-  };
+    const apex = [0, 0, c];
+    const rOrig = baseH.map(p => sub(p, apex));
+    const lenR = rOrig.map(len);
+    const uOrig = rOrig.map(unit);
+
+    const t0 = ang(rOrig[0], rOrig[1]);
+    const t1 = ang(rOrig[1], rOrig[2]);
+    const t2 = ang(rOrig[2], rOrig[3]);
+    const ct1 = Math.cos(t1);
+
+    const ex = uOrig[0], ey = [0, 1, 0], ez = unit(cross(ey, ex));
+    const toFrame = v => [dot(v, ex), dot(v, ey), dot(v, ez)];
+    const fromFrame = f => add(scl(f[0], ex), add(scl(f[1], ey), scl(f[2], ez)));
+
+    const p1 = toFrame(uOrig[1]), p2 = toFrame(uOrig[2]), p3 = toFrame(uOrig[3]);
+    const g0 = Math.atan2(p3[2], p3[0]);
+    const a1_0 = Math.atan2(p1[1], p1[2]);
+    const u2z = -p2[0]*Math.sin(g0) + p2[2]*Math.cos(g0);
+    const a2_0 = Math.atan2(p2[1], -u2z);
+
+    const evalF = (a1, a2, g) => {
+      const u1 = [Math.cos(t0), Math.sin(t0)*Math.sin(a1), Math.sin(t0)*Math.cos(a1)];
+      const u2 = [
+        Math.cos(g)*Math.cos(t2) + Math.sin(g)*Math.sin(t2)*Math.cos(a2),
+        Math.sin(t2)*Math.sin(a2),
+        Math.sin(g)*Math.cos(t2) - Math.cos(g)*Math.sin(t2)*Math.cos(a2),
+      ];
+      return dot(u1, u2) - ct1;
+    };
+
+    const steps = Math.max(1, Math.ceil(tTarget * 24));
+    let curG = g0, a1 = a1_0, a2 = a2_0;
+    for (let s = 1; s <= steps; s++) {
+      const t = tTarget * (s / steps);
+      a1 = a1_0 * (1 - t);
+      a2 = a2_0 * (1 - t) + Math.PI * t;
+      for (let it = 0; it < 20; it++) {
+        const fg = evalF(a1, a2, curG);
+        const df = (evalF(a1, a2, curG + 1e-7) - fg) / 1e-7;
+        if (Math.abs(df) > 1e-12) curG -= fg / df;
+      }
+    }
+
+    const u0F = [1, 0, 0];
+    const u1F = [Math.cos(t0), Math.sin(t0)*Math.sin(a1), Math.sin(t0)*Math.cos(a1)];
+    const u2F = [
+      Math.cos(curG)*Math.cos(t2) + Math.sin(curG)*Math.sin(t2)*Math.cos(a2),
+      Math.sin(t2)*Math.sin(a2),
+      Math.sin(curG)*Math.cos(t2) - Math.cos(curG)*Math.sin(t2)*Math.cos(a2),
+    ];
+    const u3F = [Math.cos(curG), 0, Math.sin(curG)];
+    const mirY = f => [f[0], -f[1], f[2]];
+    const maxY = Math.max(Math.abs(u1F[1]), Math.abs(u2F[1]));
+
+    const dirs = [u0F, u1F, u2F, u3F, mirY(u2F), mirY(u1F)];
+    const ptsCur = dirs.map((d, i) => {
+      const w = add(apex, scl(lenR[i], fromFrame(d)));
+      return isHoriz ? w : [w[1], w[0], w[2]];
+    });
+    const ptsOrig = baseH.map(w => isHoriz ? w : [w[1], w[0], w[2]]);
+    return { ptsOrig, ptsCur, maxY };
+  }
 
   function buildPanels() {
     const t = state.foldPct / 100.0;
     const c = state.capHeight * 0.5;
     const activeRooms = parsedLayout.rooms.filter(r => r.lvl === state.level);
     const panels = [];
-    let cells = 0, maxEdgeErr = 0, maxPlanErr = 0;
+    let cells = 0, maxEdgeErr = 0, maxThick = 0;
 
-    const checkRig = (orig, cur) => {
-      for (let i = 0; i < 4; i++) {
-        maxEdgeErr = Math.max(maxEdgeErr, Math.abs(len(sub(cur[(i+1)%4], cur[i])) - len(sub(orig[(i+1)%4], orig[i]))));
-      }
-      const n = normal(cur);
-      for (const p of cur) maxPlanErr = Math.max(maxPlanErr, Math.abs(dot(sub(p, cur[0]), n)));
-    };
+    const solH = solveSingleCap(state.capHeight, t, true);
+    const solV = solveSingleCap(state.capHeight, t, false);
 
     for (const r of activeRooms) {
       const col = ROOM_COLORS[r.ci % ROOM_COLORS.length];
-      const base2D = r.isHoriz ? BASE_H : BASE_V;
+      const sol = r.isHoriz ? solH : solV;
+      maxThick = Math.max(maxThick, sol.maxY);
       for (const [x, y] of r.cells) {
         cells++;
         const cx = r.isHoriz ? x * PITCH : x;
         const cy = r.isHoriz ? y : y * PITCH;
-        const topZ = [-c, 0, -c, 0, -c, 0];
-        const pt = i => [cx + base2D[i][0], cy + base2D[i][1], topZ[i]];
         const apex = [cx, cy, c];
+        const shift = p => [cx + p[0], cy + p[1], p[2]];
 
-        const f0Orig = [apex, pt(1), pt(2), pt(3)];
-        const f1Orig = [apex, pt(3), pt(4), pt(5)];
-        const f2Orig = [apex, pt(5), pt(0), pt(1)];
-        const n0 = orientUp(f0Orig), n1 = orientUp(f1Orig), n2 = orientUp(f2Orig);
-        const ax0 = unit(sub(pt(1), apex)), ax1 = unit(sub(pt(5), apex));
-        const a0 = angToFlat(n0, n2, ax0), a1 = angToFlat(n1, n2, ax1);
-
-        const f0 = f0Orig.map(p => rotAxis(apex, ax0, a0 * (1 - t), p));
-        const f1 = f1Orig.map(p => rotAxis(apex, ax1, a1 * (1 - t), p));
-        checkRig(f0Orig, f0); checkRig(f1Orig, f1); checkRig(f2Orig, f2Orig);
-
-        panels.push({ pts: f0, n: normal(f0), col, isBase: false });
-        panels.push({ pts: f1, n: normal(f1), col, isBase: false });
-        panels.push({ pts: f2Orig, n: n2, col, isBase: true });
+        for (let i = 0; i < 6; i++) {
+          const j = (i + 1) % 6;
+          const oA = apex, oB = shift(sol.ptsOrig[i]), oC = shift(sol.ptsOrig[j]);
+          const cA = apex, cB = shift(sol.ptsCur[i]),  cC = shift(sol.ptsCur[j]);
+          maxEdgeErr = Math.max(maxEdgeErr,
+            Math.abs(len(sub(cB, cA)) - len(sub(oB, oA))),
+            Math.abs(len(sub(cC, cA)) - len(sub(oC, oA))),
+            Math.abs(len(sub(cC, cB)) - len(sub(oC, oB))));
+          const tri = [cA, cB, cC];
+          panels.push({ pts: tri, n: triNormal(tri), col, isEven: (i % 2 === 0) });
+        }
       }
     }
 
@@ -354,7 +400,7 @@
       return `<span><span class="sw" style="background:rgb(${c[0]},${c[1]},${c[2]})"></span>${r.name} (${r.cells.length})</span>`;
     }).join('');
 
-    return { panels, cells, maxEdgeErr, maxPlanErr };
+    return { panels, cells, maxEdgeErr, maxThick };
   }
 
   function resize() {
@@ -374,9 +420,9 @@
     document.getElementById('st-cells').textContent = data.cells;
     document.getElementById('st-panels').textContent = data.panels.length;
     document.getElementById('st-edge').textContent = data.maxEdgeErr.toExponential(2);
-    document.getElementById('st-plan').textContent = data.maxPlanErr.toExponential(2);
+    document.getElementById('st-thick').textContent = data.maxThick.toFixed(3);
     document.getElementById('badge').textContent =
-      `1-Cut Rigid · ${state.foldPct}% closed · edge err ${data.maxEdgeErr.toExponential(1)}`;
+      `Zero-Cut · ${state.foldPct}% collapsed · edge err ${data.maxEdgeErr.toExponential(1)} · thick ${data.maxThick.toFixed(3)}`;
 
     if (data.panels.length === 0) return;
 
@@ -416,14 +462,14 @@
     }).sort((a,b) => b.avgD - a.avgD);
 
     for (const it of sorted) {
-      const c = it.f.col, lit = (it.f.isBase ? 0.66 : 0.48) + it.shade * 0.42;
+      const c = it.f.col, lit = (it.f.isEven ? 0.64 : 0.46) + it.shade * 0.42;
       ctx.beginPath();
       it.pts.forEach((q,i) => i===0 ? ctx.moveTo(q[0],q[1]) : ctx.lineTo(q[0],q[1]));
       ctx.closePath();
       ctx.fillStyle = `rgba(${Math.min(255,Math.round(c[0]*lit))},${Math.min(255,Math.round(c[1]*lit))},${Math.min(255,Math.round(c[2]*lit))},0.94)`;
       ctx.fill();
       ctx.strokeStyle = edgeCol;
-      ctx.lineWidth = 0.9;
+      ctx.lineWidth = 0.85;
       ctx.stroke();
     }
   }
@@ -499,9 +545,9 @@
     else { state.yaw = 0; state.pitch = 0; }
     draw();
   }));
-  document.getElementById('sl-psi').addEventListener('input', e => {
+  document.getElementById('sl-fold').addEventListener('input', e => {
     state.foldPct = parseInt(e.target.value, 10);
-    document.getElementById('v-psi').textContent = `${state.foldPct}%`;
+    document.getElementById('v-fold').textContent = `${state.foldPct}%`;
     draw();
   });
   document.getElementById('sl-cap').addEventListener('input', e => {
