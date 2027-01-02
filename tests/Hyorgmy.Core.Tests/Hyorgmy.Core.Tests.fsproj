@@ -15,8 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="CreaseTests.fs" />
-    <Compile Include="Hygrid3DTests.fs" />
     <Compile Include="DodecahedronTests.fs" />
   </ItemGroup>
 </Project>

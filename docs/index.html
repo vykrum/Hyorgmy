@@ -3,132 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hyorgmy Documentation — Hygrid Origami &amp; 3D Crystals</title>
+  <title>Hyorgmy — Dyadic 3×2 Elongated Dodecahedron</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --card: #161920;
-      --card-2: #1c2029;
-      --border: #2a303c;
-      --fg: #e8ecf2;
-      --muted: #929cac;
-      --primary: #38bdf8;
-      --ok: #34d399;
-      --warn: #fbbf24;
+      --bg: #0f1115; --card: #161920; --card-2: #1c2029; --border: #2a303c;
+      --fg: #e8ecf2; --muted: #929cac; --primary: #38bdf8; --ok: #34d399;
     }
     html.light {
-      --bg: #f6f8fb;
-      --card: #ffffff;
-      --card-2: #f1f5f9;
-      --border: #dbe2ec;
-      --fg: #111827;
-      --muted: #5b6678;
-      --primary: #0284c7;
-      --ok: #059669;
-      --warn: #d97706;
+      --bg: #f6f8fb; --card: #ffffff; --card-2: #f1f5f9; --border: #dbe2ec;
+      --fg: #111827; --muted: #5b6678; --primary: #0284c7; --ok: #059669;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--fg);
-      line-height: 1.55;
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--fg); line-height: 1.5;
     }
-    .wrap { max-width: 1020px; margin: 0 auto; padding: 28px 18px 56px; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 32px 18px 56px; display: flex; flex-direction: column; gap: 22px; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
-      gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 24px;
+      gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px;
     }
-    h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.05em; }
-    .tagline { margin: 4px 0 0; color: var(--muted); font-size: 0.94rem; }
-    .nav { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; }
+    h1 { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: 0.04em; }
+    h2 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 650; }
+    p { margin: 0; color: var(--muted); font-size: 0.92rem; }
     a { color: var(--primary); text-decoration: none; }
     a:hover { text-decoration: underline; }
     button {
-      font: inherit; font-size: 0.8rem; padding: 5px 10px; border-radius: 6px;
+      font: inherit; font-size: 0.78rem; padding: 5px 10px; border-radius: 6px;
       border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer;
     }
     button:hover { border-color: var(--primary); }
-    h2 { font-size: 1.05rem; margin: 28px 0 12px; letter-spacing: 0.02em; }
-    .cards {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;
-    }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 16px; display: flex; flex-direction: column; gap: 8px;
-      transition: border-color 0.15s;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
     }
-    .card:hover { border-color: var(--primary); }
-    .card h3 { margin: 0; font-size: 1rem; }
-    .card p { margin: 0; font-size: 0.86rem; color: var(--muted); flex: 1; }
     .tag {
-      display: inline-block; width: fit-content; font-size: 0.68rem; font-weight: 700;
-      letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px;
-      border: 1px solid var(--border); color: var(--muted); background: var(--card-2);
+      display: inline-block; width: fit-content; font-size: 0.7rem; font-weight: 700;
+      letter-spacing: 0.07em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px;
+      background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok);
+      border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
     }
-    .tag.live { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
-    .tag.note { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
-    .flow {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.82rem; color: var(--fg); overflow-x: auto;
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em;
+      background: var(--card-2); padding: 1px 5px; border-radius: 4px;
     }
-    .explorer {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      overflow: hidden;
-    }
-    .explorer-bar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--border);
-    }
-    .pat-btn[data-active="true"] {
-      background: var(--primary); border-color: var(--primary); color: #0b1220; font-weight: 600;
-    }
-    .explorer-body {
-      display: grid; grid-template-columns: 1fr; gap: 0;
-    }
-    @media (min-width: 820px) {
-      .explorer-body { grid-template-columns: 1fr 1.15fr; }
-    }
-    .svg-pane {
-      padding: 10px; background: var(--card-2); display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 6px; position: relative;
-    }
-    .pane-3d {
-      border-top: 1px solid var(--border); background: var(--card-2);
-      position: relative; min-height: 290px;
-    }
-    @media (min-width: 820px) {
-      .pane-3d { border-top: none; border-left: 1px solid var(--border); }
-    }
-    .pane-label {
-      position: absolute; top: 8px; left: 10px; font-size: 0.68rem; font-weight: 700;
-      letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
-      pointer-events: none; z-index: 2;
-    }
-    #pat-canvas {
-      display: block; width: 100%; height: 290px; cursor: grab; touch-action: none;
-    }
-    #pat-canvas:active { cursor: grabbing; }
-    .meta-pane {
-      padding: 12px 14px; border-top: 1px solid var(--border);
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-    }
-    .stat-row {
-      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 0.82rem;
-    }
-    .stat-inline {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600;
-    }
-    table {
-      width: 100%; border-collapse: collapse; background: var(--card);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.85rem;
-    }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--card-2); }
-    tr:last-child td { border-bottom: none; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; color: var(--primary); }
   </style>
 </head>
 <body>
@@ -136,447 +57,43 @@
     <header>
       <div>
         <h1>HYORGMY</h1>
-        <p class="tagline"><strong>Hy</strong>grid <strong>Or</strong>iga<strong>my</strong> — Living documentation, proofs, and interactive 3D simulators built on <code>Hywe.Core</code>.</p>
+        <p>Dyadic <code>3×2</code> Elongated Dodecahedron substrate on <code>Hywe.Core</code></p>
       </div>
-      <div class="nav">
+      <div style="display:flex; gap:12px; align-items:center; font-size:0.84rem;">
+        <a href="https://github.com/vykrum/Hyorgmy" target="_blank" rel="noopener">GitHub ↗</a>
         <button id="btn-theme">Light Mode</button>
-        <a href="simulators/fold.html">Fold Simulator</a>
-        <a href="https://github.com/vykrum/Hyorgmy" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/vykrum/Hywe" target="_blank" rel="noopener">Hywe</a>
       </div>
     </header>
 
-    <div class="flow">
-      Hywe.Core (Hygrid 2D Substrate)  ──►  Hyorgmy (Origami Proofs, Kinematics &amp; 3D Crystals)  ──►  Hywe.Core Upgrades  ──►  Hyblood (Annealing / M-V Search)
+    <a class="card" href="simulators/dodecahedron.html" style="color:inherit; text-decoration:none;">
+      <span class="tag">Live 3D Explorer</span>
+      <h2>3×2 Elongated Dodecahedron Massing (<code>Dodecahedron.fs</code>)</h2>
+      <p>Single-shape, zero-filler, 100% space-filling 3D massing matching <code>Hywe.Core.Asxel.Dodeca3x2</code> (<code>area = 4.5</code>, <code>pitch = 9/8</code>) with live <code>.hyw</code> syntax input and links to the HF sample gallery.</p>
+      <span style="color:var(--primary); font-size:0.86rem; font-weight:600;">Launch 3×2 Massing Explorer →</span>
+    </a>
+
+    <div class="card">
+      <h2>Canonical <code>3×2</code> Geometry</h2>
+      <table>
+        <thead>
+          <tr><th>Property</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Centered vertices (Horizontal)</td><td><code>(-1.5, 0) (-0.75, 1) (0.75, 1) (1.5, 0) (0.75, -1) (-0.75, -1)</code></td></tr>
+          <tr><td>Shifted vertices (Horizontal)</td><td><code>(0, 1) (0.75, 2) (2.25, 2) (3, 1) (2.25, 0) (0.75, 0)</code></td></tr>
+          <tr><td>Edge lengths</td><td><code>1.5</code> flat, <code>1.25</code> slanted (<code>3–4–5</code> ratio, <code>53.13°</code>)</td></tr>
+          <tr><td>Center pitch</td><td><code>9/8 = 1.125</code> (logical <code>Hexel</code> centers stay integers)</td></tr>
+          <tr><td>Unit area</td><td><code>4.5</code></td></tr>
+          <tr><td>Next step</td><td>Origami folding explorations directly on this <code>3×2</code> grid</td></tr>
+        </tbody>
+      </table>
     </div>
-
-    <h2>Interactive Simulators &amp; Research Notes</h2>
-    <div class="cards">
-      <a class="card" href="simulators/dodecahedron.html" style="color:inherit; text-decoration:none;">
-        <span class="tag live">Live 3D Massing</span>
-        <h3>3×2 Elongated Dodecahedron (<code>Dodecahedron.fs</code>)</h3>
-        <p>Single-shape, zero-filler, 100% space-filling 3D massing matching <code>Hywe.Core.Asxel.Dodeca3x2</code> (<code>area = 4.5</code>, <code>pitch = 9/8</code>).</p>
-        <span style="color:var(--primary); font-size:0.84rem; font-weight:600;">Launch massing explorer →</span>
-      </a>
-
-      <a class="card" href="simulators/fold.html" style="color:inherit; text-decoration:none;">
-        <span class="tag live">Live 3D Simulator</span>
-        <h3>Rigid Origami Fold Simulator</h3>
-        <p>Closed-form 1-DOF motion matching <code>Hyorgmy.Core.Fold</code>. Orbit a continuous multi-row × multi-column rigid sheet, a 3-hexagon Hygrid cluster, or a single degree-4 vertex with live edge and angle checks.</p>
-        <span style="color:var(--primary); font-size:0.84rem; font-weight:600;">Launch simulator →</span>
-      </a>
-
-      <a class="card" href="simulators/hygrid3d.html" style="color:inherit; text-decoration:none;">
-        <span class="tag live">Live 3D Explorer</span>
-        <h3>Hygrid 3D Explorer (<code>Hygrid3D.fs</code>)</h3>
-        <p>Exact <code>Hywe.Core.Hexel</code> coordinates &amp; <code>(0,1)..(1,0)</code> profile across Z with <code>6 + 2</code> adjacency, deterministic cluster growth, and opposing-face wall/cap dissolution.</p>
-        <span style="color:var(--primary); font-size:0.84rem; font-weight:600;">Launch Hygrid 3D explorer →</span>
-      </a>
-
-      <a class="card" href="notes/vertex-proof.html" style="color:inherit; text-decoration:none;">
-        <span class="tag note">Interactive Proof</span>
-        <h3>Degree-4 Vertex Proof (135°–45°–45°–135°)</h3>
-        <p>Interactive SVG sketch of three meeting Hygrid hexagons showing the exact <code>135° / 90° / 135°</code> vertex, the <code>45° + 45°</code> bisector crease, Kawasaki's theorem, and Maekawa's <code>3M + 1V</code> rule.</p>
-        <span style="color:var(--primary); font-size:0.84rem; font-weight:600;">Open proof &amp; sketch →</span>
-      </a>
-
-      <a class="card" href="notes/3d-crystals.html" style="color:inherit; text-decoration:none;">
-        <span class="tag note">Research Note</span>
-        <h3>3D Hygrid Crystal Studies</h3>
-        <p>Comparison of Coupled 2.5D Prism, Woven V/H Lattice, Staggered HCP-like, FCC Integer Crystal (<code>x+y+z ≡ 0 mod 2</code>), and why a naive 3-plane clip fails on irregular hexagons.</p>
-        <span style="color:var(--primary); font-size:0.84rem; font-weight:600;">Read crystal study →</span>
-      </a>
-    </div>
-
-    <h2>Tessellation Pattern Explorer (<code>Tessellation.fs</code>)</h2>
-    <div class="explorer">
-      <div class="explorer-bar">
-        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-          <button class="pat-btn" data-pat="bisected" data-active="true">Bisected Hygrid</button>
-          <button class="pat-btn" data-pat="miura-herringbone" data-active="false">Miura-Herringbone</button>
-          <span class="tag live" style="margin-left:4px;">Rigid · 0.0000% stretch</span>
-        </div>
-        <span style="font-size:0.75rem; color:var(--muted); font-family:ui-monospace, monospace;">Full multi-row × multi-column Hygrid sheet</span>
-      </div>
-      <div class="explorer-body">
-        <div class="svg-pane">
-          <span class="pane-label">2D Crease Pattern</span>
-          <svg id="pat-svg" viewBox="-20 -12 40 24" style="width:100%; max-height:290px; display:block;" aria-label="Hygrid origami tessellation crease pattern"></svg>
-        </div>
-        <div class="pane-3d">
-          <span class="pane-label">3D Folded View · Drag to orbit</span>
-          <canvas id="pat-canvas"></canvas>
-        </div>
-      </div>
-      <div class="meta-pane">
-        <div style="flex:1; min-width:220px;">
-          <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
-            <h3 id="pat-name" style="margin:0; font-size:0.98rem;">Bisected Hygrid</h3>
-            <span id="ps-octant" style="font-size:0.74rem; color:var(--muted);"></span>
-          </div>
-          <p id="pat-desc" style="margin:3px 0 0; font-size:0.82rem; color:var(--muted);"></p>
-        </div>
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; min-width:200px;">
-          <span style="color:var(--muted);">Fold</span>
-          <input id="pat-fold" type="range" min="0" max="95" step="1" value="55" style="flex:1; accent-color:var(--primary);" />
-          <span id="pat-fold-val" class="stat-inline" style="min-width:36px; text-align:right;">55%</span>
-        </label>
-        <div class="stat-row">
-          <span>V: <span id="ps-verts" class="stat-inline">0</span></span>
-          <span>E: <span id="ps-edges" class="stat-inline">0</span></span>
-          <span style="color:#f43f5e;">M: <span id="ps-m" class="stat-inline">0</span></span>
-          <span style="color:var(--primary);">V: <span id="ps-v" class="stat-inline">0</span></span>
-        </div>
-      </div>
-    </div>
-
-    <p style="font-size:0.82rem; color:var(--muted); margin:10px 2px 0;">
-      <strong>Removed non-rigid prototypes:</strong> <em>Waterbomb Radial</em> (pinned-rim 6-spoke pyramid stretches radial edges unless converted to a gusseted Ron Resch mesh) and <em>Diamond Twist</em> (flat-rimmed square/diamond twists are overconstrained per Evans et al. 2015). Only verified zero-stretch rigid strategies remain.
-    </p>
-
-    <h2>Core F# Modules</h2>
-    <table>
-      <thead>
-        <tr><th>Module</th><th>Responsibility</th><th>Key Guarantee</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><code>Crease.fs</code></td><td>Integer <code>2x</code> crease graph (<code>M/V/U/B</code>) from <code>Hywe.Core</code> <code>Coxel</code>s</td><td>Strict <code>0° / 45° / 90°</code> octants</td></tr>
-        <tr><td><code>Kawasaki.fs</code></td><td>Exact integer-octant Kawasaki &amp; Maekawa vertex analysis</td><td>Zero floating-point drift</td></tr>
-        <tr><td><code>Tessellation.fs</code></td><td>Strictly rigid strategies: <code>bisected</code>, <code>miuraHerringbone</code></td><td>Pure <code>0°/45°/90°</code>, zero-stretch</td></tr>
-        <tr><td><code>Fold.fs</code></td><td>Closed-form 1-DOF vertex, rigid sheet, &amp; rigid diamond twist</td><td>Sector/edge error &lt; <code>1e-9</code></td></tr>
-        <tr><td><code>Dodecahedron.fs</code></td><td><code>3×2</code> (<code>Asxel.Dodeca3x2</code>) Elongated Dodecahedron massing from <code>Hywe.Core</code> <code>Zaxel</code> programs</td><td>Single-shape, zero-filler, 100% planar</td></tr>
-      </tbody>
-    </table>
-
-    <h2>Planned Additions</h2>
-    <table>
-      <thead>
-        <tr><th>Track</th><th>Goal</th><th>Status</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>Origami Kinematics</td><td>Closed-form vertex + 3-hex cluster + pleated strip simulator</td><td style="color:var(--ok);">Done</td></tr>
-        <tr><td>Hygrid 3D Substrate</td><td><code>packXYZ</code> (21/21/21-bit <code>int64</code>), exact <code>Hexel</code> 6+2 adjacency, prism shell dissolution</td><td style="color:var(--ok);">Done</td></tr>
-        <tr><td>Tessellation Library</td><td>Strictly rigid strategies: Bisected Hygrid &amp; Miura-Herringbone (non-rigid prototypes pruned)</td><td style="color:var(--ok);">Done</td></tr>
-        <tr><td>Hyblood Integration</td><td>Global <code>M/V</code> assignment &amp; foldability metrics via <code>PatchHandoff</code></td><td style="color:var(--muted);">Planned</td></tr>
-      </tbody>
-    </table>
   </div>
   <script>
     document.getElementById('btn-theme').addEventListener('click', e => {
-      const isLight = document.documentElement.classList.toggle('light');
-      e.currentTarget.textContent = isLight ? 'Dark Mode' : 'Light Mode';
+      const light = document.documentElement.classList.toggle('light');
+      e.currentTarget.textContent = light ? 'Dark Mode' : 'Light Mode';
     });
-
-    // --- Interactive Tessellation Pattern Explorer (mirrors Hyorgmy.Core.Tessellation.fs) ---
-    (() => {
-      const svg = document.getElementById('pat-svg');
-      const ns = 'http://www.w3.org/2000/svg';
-      // Full 5×4 (20-cell) Horizontal Hygrid sheet with exact parity (zero gaps, zero overlaps)
-      const cells = [];
-      const sheetCols = 5, sheetRows = 4;
-      for (let c = 0; c < sheetCols; c++) {
-        const hx = (c - 2) * 2; // -4, -2, 0, 2, 4
-        const evenCol = Math.abs(hx % 4) === 0;
-        for (let r = 0; r < sheetRows; r++) {
-          const hy = evenCol ? (r - 1.5) * 2 + 1 : (r - 1.5) * 2; // even: -2,0,2,4 | odd: -3,-1,1,3
-          cells.push([hx, hy]);
-        }
-      }
-
-      function hexVerts2x(hx, hy) {
-        const cx = 2 * hx, cy = 2 * hy;
-        return [[cx-3,cy],[cx-1,cy+2],[cx+1,cy+2],[cx+3,cy],[cx+1,cy-2],[cx-1,cy-2]];
-      }
-      function edgeKey(a, b) {
-        const p1 = `${a[0]},${a[1]}`, p2 = `${b[0]},${b[1]}`;
-        return p1 <= p2 ? `${p1}|${p2}` : `${p2}|${p1}`;
-      }
-      function octant(a, b) {
-        const dx = b[0]-a[0], dy = b[1]-a[1];
-        if (dx > 0 && dy === 0) return 0;
-        if (dx > 0 && dy > 0 && dx === dy) return 1;
-        if (dx === 0 && dy > 0) return 2;
-        if (dx < 0 && dy > 0 && -dx === dy) return 3;
-        if (dx < 0 && dy === 0) return 4;
-        if (dx < 0 && dy < 0 && dx === dy) return 5;
-        if (dx === 0 && dy < 0) return 6;
-        if (dx > 0 && dy < 0 && dx === -dy) return 7;
-        return null;
-      }
-      function buildBase() {
-        const counts = new Map();
-        const coords = new Map();
-        for (const [hx, hy] of cells) {
-          const p = hexVerts2x(hx, hy);
-          for (let i = 0; i < 6; i++) {
-            const a = p[i], b = p[(i+1)%6], k = edgeKey(a, b);
-            counts.set(k, (counts.get(k) || 0) + 1);
-            coords.set(k, [a, b]);
-          }
-        }
-        const edges = new Map();
-        for (const [k, c] of counts) {
-          const [a, b] = coords.get(k);
-          edges.set(k, { a, b, kind: c >= 2 ? 'U' : 'B' });
-        }
-        return edges;
-      }
-      function setE(edges, a, b, kind) {
-        edges.set(edgeKey(a, b), { a, b, kind });
-      }
-
-      const META = {
-        'bisected': {
-          name: 'Bisected Hygrid',
-          desc: 'Splits both 90° corners into 45° + 45°. Rigid 1-DOF trapezoid accordion with exact Kawasaki/Maekawa vertices (3M + 1V).',
-          oct: 'Box-pleat check: 100% pure 0° / 45° / 90° integer creases',
-          build() {
-            const e = buildBase();
-            for (const [hx, hy] of cells) {
-              const p = hexVerts2x(hx, hy);
-              setE(e, p[0], p[3], 'V');
-            }
-            for (const v of e.values()) if (v.kind === 'U') v.kind = 'M';
-            return e;
-          }
-        },
-        'miura-herringbone': {
-          name: 'Miura-Herringbone',
-          desc: 'Adds parallel flat-edge creases for a rigid 1-DOF biaxially collapsing parallelogram sheet (Fold.solveRigidSheet).',
-          oct: 'Box-pleat check: 100% pure 0° / 45° / 90° integer creases',
-          build() {
-            const e = buildBase();
-            for (const [hx, hy] of cells) {
-              const p = hexVerts2x(hx, hy);
-              setE(e, p[0], p[3], 'V');
-              setE(e, p[1], p[5], 'M');
-              setE(e, p[2], p[4], 'M');
-            }
-            for (const v of e.values()) {
-              if (v.kind !== 'U') continue;
-              const o = octant(v.a, v.b);
-              if (o === 0 || o === 2 || o === 4 || o === 6) v.kind = 'M';
-              else v.kind = (Math.abs((v.a[0]+v.a[1]+v.b[0]+v.b[1])/2) % 2 === 0) ? 'M' : 'V';
-            }
-            return e;
-          }
-        }
-      };
-
-      function render(id) {
-        const m = META[id];
-        const edges = m.build();
-        svg.innerHTML = '';
-
-        // Subtle filled cells underneath
-        for (const [hx, hy] of cells) {
-          const poly = document.createElementNS(ns, 'polygon');
-          poly.setAttribute('points', hexVerts2x(hx, hy).map(p => `${p[0]},${-p[1]}`).join(' '));
-          poly.setAttribute('fill', 'var(--primary)');
-          poly.setAttribute('fill-opacity', '0.07');
-          svg.appendChild(poly);
-        }
-
-        const vSet = new Set();
-        let mCnt = 0, vCnt = 0;
-        for (const ed of edges.values()) {
-          vSet.add(`${ed.a[0]},${ed.a[1]}`);
-          vSet.add(`${ed.b[0]},${ed.b[1]}`);
-          const line = document.createElementNS(ns, 'line');
-          line.setAttribute('x1', ed.a[0]); line.setAttribute('y1', -ed.a[1]);
-          line.setAttribute('x2', ed.b[0]); line.setAttribute('y2', -ed.b[1]);
-          line.setAttribute('stroke-linecap', 'round');
-          if (ed.kind === 'M') {
-            mCnt++;
-            line.setAttribute('stroke', '#f43f5e');
-            line.setAttribute('stroke-width', '0.24');
-          } else if (ed.kind === 'V') {
-            vCnt++;
-            line.setAttribute('stroke', 'var(--primary)');
-            line.setAttribute('stroke-width', '0.24');
-            line.setAttribute('stroke-dasharray', '0.55 0.35');
-          } else {
-            line.setAttribute('stroke', 'var(--fg)');
-            line.setAttribute('stroke-width', '0.32');
-          }
-          svg.appendChild(line);
-        }
-
-        document.getElementById('pat-name').textContent = m.name;
-        document.getElementById('pat-desc').textContent = m.desc;
-        document.getElementById('ps-verts').textContent = vSet.size;
-        document.getElementById('ps-edges').textContent = edges.size;
-        document.getElementById('ps-m').textContent = mCnt;
-        document.getElementById('ps-v').textContent = vCnt;
-        document.getElementById('ps-octant').textContent = m.oct;
-      }
-
-      // --- 3D Interactive Canvas for each Tessellation Strategy (static camera, no auto-rotate) ---
-      const canvas = document.getElementById('pat-canvas');
-      const ctx = canvas.getContext('2d');
-      const view = { id: 'bisected', fold: 0.55, yaw: -0.58, pitch: 0.62, zoom: 1.0, drag: false, lx: 0, ly: 0 };
-
-      const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
-      const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
-      const mul = (a,s) => [a[0]*s, a[1]*s, a[2]*s];
-      const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-      const norm = a => { const l = Math.hypot(a[0],a[1],a[2]); return l < 1e-12 ? [0,0,1] : [a[0]/l,a[1]/l,a[2]/l]; };
-      const mapP = (pts, o, u, v) => pts.map(([x,y]) => add(o, add(mul(u,x), mul(v,y))));
-
-      function build3D(id, t) {
-        const faces = [];
-        const lines = [];
-        if (id === 'bisected') {
-          // Exact isometric rigid trapezoid accordion: equal scale k = 2*s on X, Y, Z => 0.0000% stretch!
-          const s = 0.28, k = 2 * s;
-          const psi = t * (Math.PI * 0.44);
-          const cosP = Math.cos(psi), sinP = Math.sin(psi);
-          const yFold = y => Math.floor(y) * cosP + (y - Math.floor(y)) * cosP;
-          const zFold = y => {
-            const fl = Math.floor(y), frac = y - fl;
-            return (Math.abs(fl) % 2 === 0 ? frac : (1 - frac)) * sinP;
-          };
-          const mapPt = (x2, y2) => {
-            const y1 = y2 * 0.5;
-            return [x2 * s, (yFold(y1) - 0.5 * cosP) * k, (zFold(y1) - 0.5 * sinP) * k];
-          };
-          cells.forEach(([hx, hy]) => {
-            const p = hexVerts2x(hx, hy);
-            faces.push({ pts: [p[0], p[1], p[2], p[3]].map(([x,y]) => mapPt(x, y)), col: [59,130,246] });
-            faces.push({ pts: [p[0], p[3], p[4], p[5]].map(([x,y]) => mapPt(x, y)), col: [167,139,250] });
-            lines.push({ a: mapPt(p[0][0], p[0][1]), b: mapPt(p[3][0], p[3][1]), k: 'V' });
-            lines.push({ a: mapPt(p[1][0], p[1][1]), b: mapPt(p[2][0], p[2][1]), k: 'M' });
-          });
-        } else {
-          // Exact continuous 5×7 biaxially collapsing Miura-ori parallelogram sheet (Fold.solveRigidSheet)
-          const rows = 5, cols = 7;
-          const th = t * (Math.PI / 2 - 1e-3);
-          const a = Math.SQRT2, b = 1.0, sa = Math.SQRT2/2, ca = Math.SQRT2/2;
-          const sinP = Math.sin(th) * sa, cosP = Math.sqrt(Math.max(0, 1 - sinP*sinP));
-          const dx = b * cosP, dz = b * sinP;
-          const vx = a * ca / Math.max(1e-12, cosP), vy = Math.sqrt(Math.max(0, a*a - vx*vx));
-          const cx = (cols*dx + vx)*0.5, cy = (rows*vy)*0.5, cz = dz*0.5;
-          const V = Array.from({length: rows+1}, (_,r) => Array.from({length: cols+1}, (_,c) => [
-            c*dx + (r%2===0 ? 0 : vx) - cx, r*vy - cy, (c%2===0 ? 0 : dz) - cz
-          ]));
-          for (let r=0; r<rows; r++) for (let c=0; c<cols; c++) {
-            faces.push({ pts: [V[r][c], V[r][c+1], V[r+1][c+1], V[r+1][c]], col: (r + c) % 2 === 0 ? [59,130,246] : [16,185,129] });
-          }
-          for (let r=1; r<rows; r++) for (let c=0; c<cols; c++) {
-            lines.push({ a:V[r][c], b:V[r][c+1], k: c%2===0?'M':'V' });
-          }
-          for (let r=0; r<rows; r++) for (let c=1; c<cols; c++) {
-            lines.push({ a:V[r][c], b:V[r+1][c], k: ((r+c)%2===0 ? 'M' : 'V') });
-          }
-        }
-        return { faces, lines };
-      }
-
-      function resize3D() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(290 * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-
-      function draw3D() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        const w = rect.width || 400, h = 290;
-        ctx.clearRect(0, 0, w, h);
-
-        const { faces, lines } = build3D(view.id, view.fold);
-        const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw);
-        const cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
-        const camD = view.id === 'miura-herringbone' ? 12.5 : 11.2;
-        const fov = 420 * view.zoom;
-        const rot = p => {
-          const x1 = p[0]*cy - p[1]*sy, y1 = p[0]*sy + p[1]*cy;
-          return [x1, y1*cp - p[2]*sp, y1*sp + p[2]*cp];
-        };
-        const proj = p => {
-          const r = rot(p), d = Math.max(2, camD - r[1]), sc = fov / d;
-          return [w/2 + r[0]*sc, h/2 - r[2]*sc, d];
-        };
-        const light = norm([0.4, -0.5, 0.76]);
-        const isLight = document.documentElement.classList.contains('light');
-        const edgeCol = isLight ? 'rgba(15,23,42,0.5)' : 'rgba(226,232,240,0.4)';
-
-        const sorted = faces.map(f => {
-          const pts = f.pts.map(proj);
-          const avgD = pts.reduce((s, q) => s + q[2], 0) / pts.length;
-          const n = f.pts.length >= 3 ? norm(cross(sub(f.pts[1], f.pts[0]), sub(f.pts[2], f.pts[0]))) : [0,0,1];
-          const rn = rot(n);
-          const shade = Math.abs(rn[0]*light[0] + rn[1]*(-light[1]) + rn[2]*light[2]);
-          return { f, pts, avgD, shade };
-        }).sort((a, b) => b.avgD - a.avgD);
-
-        for (const it of sorted) {
-          const [r, g, b] = it.f.col;
-          const lit = 0.55 + it.shade * 0.48;
-          ctx.beginPath();
-          it.pts.forEach((q, i) => i === 0 ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]));
-          ctx.closePath();
-          ctx.fillStyle = `rgba(${Math.min(255,Math.round(r*lit))},${Math.min(255,Math.round(g*lit))},${Math.min(255,Math.round(b*lit))},0.84)`;
-          ctx.fill();
-          ctx.strokeStyle = edgeCol;
-          ctx.lineWidth = 0.9;
-          ctx.stroke();
-        }
-        for (const ln of lines) {
-          const a = proj(ln.a), b = proj(ln.b);
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-          ctx.strokeStyle = ln.k === 'V' ? '#38bdf8' : '#f43f5e';
-          ctx.lineWidth = 2.0;
-          ctx.setLineDash(ln.k === 'V' ? [5, 4] : []);
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }
-
-      canvas.addEventListener('pointerdown', e => {
-        view.drag = true; view.lx = e.clientX; view.ly = e.clientY;
-        canvas.setPointerCapture(e.pointerId);
-      });
-      canvas.addEventListener('pointermove', e => {
-        if (!view.drag) return;
-        view.yaw += (e.clientX - view.lx) * 0.008;
-        view.pitch = Math.max(-1.5, Math.min(1.5, view.pitch + (e.clientY - view.ly) * 0.008));
-        view.lx = e.clientX; view.ly = e.clientY;
-        draw3D();
-      });
-      canvas.addEventListener('pointerup', () => view.drag = false);
-      canvas.addEventListener('pointercancel', () => view.drag = false);
-      canvas.addEventListener('wheel', e => {
-        e.preventDefault();
-        view.zoom = Math.max(0.55, Math.min(1.85, view.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
-        draw3D();
-      }, { passive: false });
-
-      document.getElementById('pat-fold').addEventListener('input', e => {
-        view.fold = parseFloat(e.target.value) / 100;
-        document.getElementById('pat-fold-val').textContent = `${Math.round(view.fold * 100)}%`;
-        draw3D();
-      });
-
-      window.addEventListener('resize', () => { resize3D(); draw3D(); });
-
-      document.querySelectorAll('.pat-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.pat-btn').forEach(b => b.dataset.active = 'false');
-          btn.dataset.active = 'true';
-          view.id = btn.dataset.pat;
-          render(view.id);
-          draw3D();
-        });
-      });
-
-      render('bisected');
-      resize3D();
-      draw3D();
-    })();
   </script>
 </body>
 </html>
-

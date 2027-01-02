@@ -9,11 +9,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="Crease.fs" />
-    <Compile Include="Kawasaki.fs" />
-    <Compile Include="Tessellation.fs" />
-    <Compile Include="Fold.fs" />
-    <Compile Include="Hygrid3D.fs" />
     <Compile Include="Dodecahedron.fs" />
   </ItemGroup>
 </Project>

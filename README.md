@@ -1,26 +1,24 @@
 # H Y O R G M Y
 ### **Hy**grid **Or**iga**my**
-*Computational origami, box-pleated tessellations, and 3D crystal folding built on [Hywe.Core](https://github.com/vykrum/Hywe).*
+*Computational origami and 3D massing built on the dyadic **3×2** Elongated Dodecahedron grid ([Hywe.Core](https://github.com/vykrum/Hywe)).*
 
 [![Language: F#](https://img.shields.io/badge/Language-F%23-30B0C7.svg)](https://fsharp.org/) [![Engine: Hywe.Core](https://img.shields.io/nuget/v/Hywe.Core.svg?label=Hywe.Core)](https://www.nuget.org/packages/Hywe.Core) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[Documentation Hub](https://vykrum.github.io/Hyorgmy/)** · **[3×2 Massing](https://vykrum.github.io/Hyorgmy/simulators/dodecahedron.html)** · **[Fold Simulator](https://vykrum.github.io/Hyorgmy/simulators/fold.html)** · **[Hygrid 3D Explorer](https://vykrum.github.io/Hyorgmy/simulators/hygrid3d.html)** · **[Vertex Proof](https://vykrum.github.io/Hyorgmy/notes/vertex-proof.html)** · **[3D Crystal Studies](https://vykrum.github.io/Hyorgmy/notes/3d-crystals.html)**
+**[Documentation](https://vykrum.github.io/Hyorgmy/)** · **[3×2 Elongated Dodecahedron Explorer](https://vykrum.github.io/Hyorgmy/simulators/dodecahedron.html)**
 
 ---
 
-## Why Hyorgmy?
+## Core Grid: Dyadic `3×2` (`Asxel.Dodeca3x2`)
 
-**Hygrid**'s canonical irregular hexagon `(0,1) (1,2) (2,2) (3,1) (2,0) (1,0)` lives entirely on an integer square grid with edges strictly at **`0°`, `90°`, and `±45°`**—the exact angle system of **box-pleated origami**.
+Every `Horizontal` cell uses exact IEEE-754 dyadic coordinates with untouched integer logical `Hexel` centers (`pitch = 9/8 = 1.125`):
 
-At every vertex where three Hygrid hexagons meet, the sector angles are:
-- **`135°`, `90°`, `135°`** (sum = `360°`, degree 3)
+- **Vertices (centered):** `(-1.5, 0) (-0.75, 1) (0.75, 1) (1.5, 0) (0.75, -1) (-0.75, -1)`
+- **Vertices (shifted):** `(0, 1) (0.75, 2) (2.25, 2) (3, 1) (2.25, 0) (0.75, 0)`
+- **Edges:** `1.5` flat, `1.25` slanted (`3–4–5` Pythagorean ratio, `53.13°`)
+- **Area:** `4.5`
+- **3D Packing:** Single-shape, zero-filler, 100% space-filling 12-face convex elongated dodecahedron with exact planar caps (`v₁ + v₃ = v₂`)
 
-Adding a single axis-aligned bisector crease through the **`90°`** corner turns every vertex into a **flat-foldable degree-4 vertex**:
-- **`135° — 45° — 45° — 135°`**
-- **Kawasaki's theorem:** $135^\circ + 45^\circ = 180^\circ$ and $45^\circ + 135^\circ = 180^\circ$
-- **Maekawa's theorem:** $|M - V| = 2$ (e.g., `3M + 1V`)
-
-`Hyorgmy` explores these fold patterns, 3D rigid-origami kinematics, and volumetric crystal extensions (such as `FCC` and `packXYZ` substrates) directly on top of `Hywe.Core`—so proven patterns can graduate back into `Hywe.Core`.
+Origami folding explorations on this `3×2` grid will build directly on `Dodecahedron.fs`.
 
 ---
 
@@ -30,20 +28,14 @@ Adding a single axis-aligned bisector crease through the **`90°`** corner turns
 Hyorgmy/
 ├── src/
 │   └── Hyorgmy.Core/
-│       ├── Crease.fs        # Integer 0°/45°/90° crease graph (M/V/U/B) extracted from Hywe.Core Coxels
-│       ├── Kawasaki.fs      # Exact Kawasaki, Maekawa, and 90° bisection checks
-│       ├── Tessellation.fs  # Bisected Hygrid crease-pattern generator & M/V assignment
-│       └── Fold.fs          # Closed-form 1-DOF rigid-origami vertex kinematics
+│       └── Dodecahedron.fs      # Dyadic 3×2 Elongated Dodecahedron massing from Hywe.Core Coxel/Zaxel
 ├── docs/
-│   ├── index.html           # GitHub Pages documentation hub
-│   ├── simulators/
-│   │   └── fold.html        # Live 3D rigid-origami fold simulator
-│   └── notes/
-│       ├── vertex-proof.html
-│       └── 3d-crystals.html
+│   ├── index.html               # GitHub Pages landing page
+│   └── simulators/
+│       └── dodecahedron.html    # Live 3×2 Dodeca 3D explorer with .hyw syntax input
 └── tests/
     └── Hyorgmy.Core.Tests/
-        └── CreaseTests.fs   # Angle-sum, Kawasaki, Maekawa, rigid-fold, and Hywe.Core tests
+        └── DodecahedronTests.fs # Dimensions, pitch, planarity, and multi-level Hywe tests
 ```
 
 ## Quick Start

@@ -32,6 +32,15 @@ module Dodecahedron =
     [<Literal>]
     let CellArea = 4.5
 
+    [<Literal>]
+    let private AxisMask = 0x1FFFFFL
+
+    /// <summary>Packs a 3D integer Hygrid coordinate (x, y, z) into a single int64 key (21/21/21 bits).</summary>
+    let inline packXYZ (x: int) (y: int) (z: int) : int64 =
+        ((int64 x &&& AxisMask) <<< 42)
+        ||| ((int64 y &&& AxisMask) <<< 21)
+        ||| (int64 z &&& AxisMask)
+
     /// <summary>Base 3×2 Horizontal hexagon vertices centered at (0, 0).</summary>
     let baseHexHorizontal : (float * float)[] = [|
         (-2.0 * W,  0.0); (-W,  H); ( W,  H)
@@ -113,7 +122,7 @@ module Dodecahedron =
             roomSummaries.Add((rfid, name, lvl, cells.Length))
             for h in cells do
                 let x, y, z = Hexel.hxlCrd h
-                ownerMap.[Hygrid3D.packXYZ x y z] <- rfid
+                ownerMap.[packXYZ x y z] <- rfid
                 allEntries.Add((cxl, rfid, name, h))
 
         let faces = ResizeArray<MassingFace>()
@@ -122,7 +131,7 @@ module Dodecahedron =
         let shouldEmit (rfid: string) (nx: int) (ny: int) (nz: int) =
             if not dissolveSameRoom then true
             else
-                match ownerMap.TryGetValue(Hygrid3D.packXYZ nx ny nz) with
+                match ownerMap.TryGetValue(packXYZ nx ny nz) with
                 | true, other -> other <> rfid
                 | false, _ -> true
 
