@@ -957,12 +957,20 @@
       levelMeta[lvl] = meta;
     }
 
+    // Hywe.Core uses base-34 (omits I and O to avoid confusion with 1 and 0)
+    const B34 = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
     const fromB36 = s => {
       const t = s.trim().toUpperCase();
       if (!t) return NaN;
       const neg = t.startsWith('-');
-      const v = parseInt(neg ? t.slice(1) : t, 36);
-      return Number.isFinite(v) ? (neg ? -v : v) : NaN;
+      const body = neg ? t.slice(1) : t;
+      let v = 0;
+      for (let i = 0; i < body.length; i++) {
+        const d = B34.indexOf(body[i]);
+        if (d < 0) return NaN;
+        v = v * 34 + d;
+      }
+      return neg ? -v : v;
     };
 
     const rooms = [];
